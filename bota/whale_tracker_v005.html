@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana Whale Tracker v005 - Bot A</title>
+<style>
+:root{--bg:#060605;--card:#111014;--card2:#17151b;--line:#2a2620;--gold:#ffb020;--gold2:#ff8a00;--txt:#f5f1e8;--mu:#9a917e;--good:#2fd27d;--bad:#ff5a4d;--info:#4cc9f0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;padding:10px;max-width:760px;margin:0 auto}
+h1{font-size:19px;letter-spacing:.5px}
+h1 .v{color:var(--gold);font-size:12px;vertical-align:middle;margin-left:6px}
+h2{font-size:14px;color:var(--gold);margin-bottom:8px;letter-spacing:.4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 0 24px rgba(255,138,0,.07)}
+.glow{border-color:rgba(255,176,32,.45);box-shadow:0 0 28px rgba(255,138,0,.22)}
+.muted{color:var(--mu);font-size:12px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.badge{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11px;border:1px solid var(--line)}
+.badge.ok{color:var(--good);border-color:var(--good)} .badge.bad{color:var(--bad);border-color:var(--bad)} .badge.warn{color:var(--gold);border-color:var(--gold)} .badge.info{color:var(--info);border-color:var(--info)}
+.btn{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1000;border:0;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer;font-size:13px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--txt);font-weight:400}
+.btn.mini{padding:4px 10px;font-size:12px;border-radius:10px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+nav button{background:var(--card2);border:1px solid var(--line);color:var(--mu);border-radius:12px;padding:6px 12px;cursor:pointer;font-size:13px}
+nav button.on{color:var(--gold);border-color:var(--gold);box-shadow:0 0 12px rgba(255,138,0,.25)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{color:var(--mu);text-align:left;font-weight:400;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid #1c1a20}
+.tscroll{overflow-x:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.kv b{color:var(--mu);font-weight:400}
+.gaugeWrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.big{font-size:26px;font-weight:800;color:var(--gold)}
+.note{font-size:12px;color:var(--mu);margin-top:8px;white-space:pre-wrap}
+.logbox{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--mu);max-height:220px;overflow-y:auto;white-space:pre-wrap}
+a{color:var(--gold)}
+.pill{font-size:10px;padding:0 6px;border-radius:10px;background:#221d12;color:var(--gold)}
+.posOpen{color:var(--good)} .posWin{color:var(--gold)} .posLoss{color:var(--bad)}
+input,select{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:5px 8px;font-size:13px;width:90px}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #1c1a20}
+.hint{color:var(--mu);font-size:11px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--txt);padding:8px 16px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<h1>Solana Whale Tracker <span class="v" id="verBadge">v005</span></h1>
+<div class="muted">Bot A - race to $300. Paper only, no keys, no real money.</div>
+<div id="status" class="muted" style="margin-top:4px">booting...</div>
+<nav id="bnav"></nav>
+<div id="view"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+const VER="v005";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isSafeKey=k=>typeof k==="string"&&/^[A-Za-z0-9_\-:.]{1,80}$/.test(k)&&k!=="__proto__"&&k!=="constructor"&&k!=="prototype";
+const fnum=v=>{const n=Number(v);return Number.isFinite(n)?n:null;};
+const fmtUsd=x=>{if(x==null||isNaN(x))return"?";const n=Number(x);if(n>=1e6)return"$"+(n/1e6).toFixed(2)+"M";if(n>=1e3)return"$"+(n/1e3).toFixed(1)+"K";if(n>=1)return"$"+n.toFixed(2);if(n>=0.01)return"$"+n.toFixed(4);return"$"+n.toExponential(2);};
+const fmtPct=(x,d)=>{if(x==null||isNaN(x))return"?";return(x>=0?"+":"")+Number(x).toFixed(d==null?1:d)+"%";};
+const fmtAge=t=>{if(!t)return"?";const s=(Date.now()-t)/1e3;if(s<0)return"future?";if(s<60)return Math.floor(s)+"s";if(s<3600)return Math.floor(s/60)+"m";if(s<86400)return(s/3600).toFixed(1)+"h";return(s/86400).toFixed(1)+"d";};
+const shortA=a=>a&&a.length>10?a.slice(0,5)+"..."+a.slice(-4):esc(a||"?");
+
+/* ---------- state ---------- */
+const DEFAULTS={refreshSec:120,whaleMinUsd:500,posSizeUsd:20,tpPct:50,slPct:30,maxPos:10,maxPoolScan:5,paperOn:true,slipPct:2,flipMin:60,confirmWhales:2,whaleWindowMin:30,trailPct:25,armPct:30,maxHoldMin:360,fastLane:true,top10Only:false,always10:true};
+const S={settings:{...DEFAULTS},cash:200,raceStart:200,raceTarget:300,raceStartAt:null,raceAchievedAt:null,
+ positions:{},closed:[],whales:{},pools:{},creators:{},creatorWallets:{},whaleBuys:{},log:[],health:{gt:{st:"?",at:0,ms:0,err:""},rc:{st:"-",at:0,ms:0,err:""},rpc:{st:"-",at:0,ms:0,err:""}},cycle:0};
+function persist(){try{localStorage.setItem("swt1",JSON.stringify({settings:S.settings,cash:S.cash,raceStartAt:S.raceStartAt,raceAchievedAt:S.raceAchievedAt,positions:S.positions,closed:S.closed.slice(0,200),whales:S.whales,pools:S.pools,creators:S.creators,creatorWallets:S.creatorWallets,whaleBuys:S.whaleBuys,log:S.log.slice(0,300)}));}catch(e){}}
+function restore(){try{const j=JSON.parse(localStorage.getItem("swt1")||"null");if(!j)return;
+ if(j.settings)S.settings={...DEFAULTS,...j.settings};
+ if(fnum(j.cash)!=null)S.cash=j.cash;
+ S.raceStartAt=j.raceStartAt||null;S.raceAchievedAt=j.raceAchievedAt||null;
+ for(const k of["positions","whales","pools","creators","creatorWallets"]){if(j[k]&&typeof j[k]==="object"&&!Array.isArray(j[k])){for(const key of Object.keys(j[k]))if(isSafeKey(key))S[k][key]=j[k][key];}}
+ if(j.whaleBuys&&typeof j.whaleBuys==="object"&&!Array.isArray(j.whaleBuys)){for(const key of Object.keys(j.whaleBuys))if(isSafeKey(key)&&Array.isArray(j.whaleBuys[key]))S.whaleBuys[key]=j.whaleBuys[key].slice(-50);}
+ if(Array.isArray(j.closed))S.closed=j.closed.filter(x=>x&&typeof x==="object").slice(0,200);
+ if(Array.isArray(j.log))S.log=j.log.filter(x=>typeof x==="string").slice(0,300);
+}catch(e){}}
+restore();
+window.addEventListener("pagehide",persist);
+
+function log(m){S.log.unshift("["+new Date().toLocaleTimeString()+"] "+m);if(S.log.length>300)S.log.length=300;}
+let toastT=null;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600);}
+
+/* ---------- GeckoTerminal (free, keyless) ---------- */
+const GT="https://api.geckoterminal.com/api/v2/networks/solana";
+let gtBackoffUntil=0;
+async function gtGet(path){
+ if(Date.now()<gtBackoffUntil)throw new Error("backoff");
+ const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),9000);
+ const t0=Date.now();
+ try{
+  const r=await fetch(GT+path,{signal:ctl.signal});
+  S.health.gt={st:r.ok?"OK":"HTTP "+r.status,at:Date.now(),ms:Date.now()-t0,err:r.ok?"":"http "+r.status};
+  if(r.status===429){gtBackoffUntil=Date.now()+60000;S.health.gt={st:"RATE-LIMITED 60s",at:Date.now(),ms:Date.now()-t0,err:"429"};throw new Error("429");}
+  if(!r.ok)throw new Error("http "+r.status);
+  return await r.json();
+ }catch(e){if(S.health.gt.st==="?")S.health.gt={st:"DOWN",at:Date.now(),ms:Date.now()-t0,err:String(e&&e.message||e)};throw e;}
+ finally{clearTimeout(to);}
+}
+async function fetchNewPools(){const j=await gtGet("/new_pools?page=1");return (j&&j.data)||[];}
+async function fetchPoolTrades(pool){const j=await gtGet("/pools/"+pool+"/trades?trade_volume_in_usd_greater_than=50");return (j&&j.data)||[];}
+async function fetchPoolsMulti(addrs){if(!addrs.length)return[];const j=await gtGet("/pools/multi/"+addrs.slice(0,30).join(","));return (j&&j.data)||[];}
+
+/* ---------- whale engine ----------
+Whale (honest definition): a wallet with a single observed BUY >= whaleMinUsd in a tracked pool.
+Window: only trades we observe from now on (and the current trades page) - NOT full chain history.
+Classes: FLIPPER (sold within 6h of entry), HOLDER (no sell observed yet), MIXED. */
+function whaleRecord(addr){if(!isSafeKey(addr))return null;if(!S.whales[addr])S.whales[addr]={addr,firstSeen:Date.now(),entries:0,exits:0,totalBuyUsd:0,totalSellUsd:0,fastFlips:0,holds:[],pools:{}};return S.whales[addr];}
+const medHold=w=>{const h=(w.holds||[]).slice().sort((a,b)=>a-b);return h.length?h[Math.floor(h.length/2)]:null;};
+function classifyWhale(w){
+ if(!w)return"UNKNOWN";
+ if(w.fastFlips>0&&w.fastFlips>=w.entries/2)return"FLIPPER";
+ if(w.entries>0&&w.exits===0)return"HOLDER";
+ if(w.entries>0)return"MIXED";
+ return"UNKNOWN";
+}
+function processTrades(poolAddr,trades){
+ const pool=S.pools[poolAddr];if(!pool)return{newWhales:0,newExits:0};
+ let newWhales=0,newExits=0;
+ const sorted=[...trades].sort((a,b)=>new Date(a.attributes.block_timestamp)-new Date(b.attributes.block_timestamp));
+ for(const tr of sorted){
+  const a=tr.attributes;if(!a)continue;
+  const wallet=a.tx_from_address;if(!isSafeKey(wallet))continue;
+  const kind=a.kind;const usd=fnum(a.volume_in_usd);if(usd==null)continue;
+  const ts=new Date(a.block_timestamp).getTime();
+  const seenKey=tr.id;if(pool.seenTx&&pool.seenTx[seenKey])continue;
+  pool.seenTx=pool.seenTx||{};pool.seenTx[seenKey]=1;
+  const keys=Object.keys(pool.seenTx);if(keys.length>400){for(const k of keys.slice(0,keys.length-400))delete pool.seenTx[k];}
+  if(kind==="buy"&&usd>=S.settings.whaleMinUsd){
+   const w=whaleRecord(wallet);if(!w)continue;
+   w.entries++;w.totalBuyUsd+=usd;w.lastAt=ts;w.pools[pool.mint]=(w.pools[pool.mint]||0)+1;
+   newWhales++;
+   log("WHALE BUY "+shortA(wallet)+" "+fmtUsd(usd)+" into "+esc(pool.sym));
+   paperOnWhaleEntry(wallet,w,pool,usd,ts);
+  }else if(kind==="sell"){
+   const isCreator=S.creators[pool.mint]&&S.creators[pool.mint].creator===wallet;
+   if(isCreator){
+    const cw=S.creatorWallets[wallet];if(cw)cw.dumps=(cw.dumps||0)+1;
+    log("CREATOR DUMP "+shortA(wallet)+" selling own coin "+esc(pool.sym)+" ("+fmtUsd(usd)+")");
+    if(S.positions[pool.mint]){const px=poolPrice(pool);if(px)closePosition(pool.mint,px,"creator dump",ts);}
+   }
+   const w=S.whales[wallet];
+   if(w){
+    w.exits++;w.totalSellUsd+=usd;w.lastAt=ts;
+    const entTs=w.lastEntryAt;
+    if(entTs){const hm=(ts-entTs)/60000;if(hm>=0){w.holds=w.holds||[];w.holds.push(Math.round(hm));if(w.holds.length>20)w.holds.shift();if(hm<S.settings.flipMin)w.fastFlips++;}}
+    const lb=(S.whaleBuys[pool.mint]||[]).filter(x=>x.w===wallet&&x.px);const lastBuy=lb[lb.length-1];const curPx=poolPrice(pool);
+    if(lastBuy&&curPx){w.rounds=(w.rounds||0)+1;if(curPx>lastBuy.px)w.wins=(w.wins||0)+1;else w.losses=(w.losses||0)+1;}
+    newExits++;
+    log("whale sell "+shortA(wallet)+" "+fmtUsd(usd)+" from "+esc(pool.sym));
+    paperOnWhaleExit(wallet,pool,ts);
+   }
+  }
+  if(kind==="buy"){const w=S.whales[wallet];if(w)w.lastEntryAt=ts;}
+ }
+ return{newWhales,newExits};
+}
+
+/* ---------- creator detection ----------
+Coin creator (deployer) resolution, honest chain: rugcheck report first (its API exposes the creator);
+if that has no answer, the OLDEST mint transaction's fee payer via public Solana RPC.
+A mint with 1000+ signatures is left UNKNOWN - never guessed. */
+const RC="https://api.rugcheck.xyz/v1/tokens/";
+const RPCS=["https://solana-rpc.publicnode.com","https://api.mainnet-beta.solana.com"];
+function recordCreator(mint,creator,tokens,src){
+ if(!isSafeKey(mint)||!isSafeKey(creator))return false;
+ const toks=Array.isArray(tokens)?tokens:[];
+ const hits=toks.filter(t=>fnum(t&&t.marketCap)>=100000).length;
+ S.creators[mint]={creator,tokens:toks.length,hits,at:Date.now(),src};
+ const cw=S.creatorWallets[creator]=S.creatorWallets[creator]||{addr:creator,mints:[],hits:0,at:0};
+ if(cw.mints.indexOf(mint)===-1)cw.mints.push(mint);
+ cw.hits=Math.max(cw.hits,hits);cw.at=Date.now();
+ return true;
+}
+async function rpcCall(method,params){let last;for(const u of RPCS){
+ try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);const t0=Date.now();
+  const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method,params}),signal:ctl});clearTimeout(to);
+  S.health.rpc={st:r.ok?"OK":"HTTP "+r.status,at:Date.now(),ms:Date.now()-t0,err:r.ok?"":"http "+r.status};
+  if(!r.ok)throw new Error("http "+r.status);return await r.json();
+ }catch(e){last=e;}}
+ S.health.rpc={st:"DOWN",at:Date.now(),ms:0,err:String(last&&last.message||last)};throw last||new Error("rpc");}
+async function resolveCreator(mint){
+ try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),12000);const t0=Date.now();
+  const r=await fetch(RC+mint+"/report",{signal:ctl});clearTimeout(to);
+  S.health.rc={st:r.ok?"OK":"HTTP "+r.status,at:Date.now(),ms:Date.now()-t0,err:r.ok?"":"http "+r.status};
+  if(r.ok){const j=await r.json();if(j&&isSafeKey(j.creator)&&recordCreator(mint,j.creator,j.creatorTokens,"rugcheck"))return "rugcheck";}
+ }catch(e){S.health.rc={st:"DOWN",at:Date.now(),ms:0,err:String(e&&e.message||e)};}
+ try{const sg=await rpcCall("getSignaturesForAddress",[mint,{limit:1000}]);
+  const arr=(sg&&sg.result)||[];if(!arr.length)return "none";
+  if(arr.length>=1000)return "long-history"; /* honest: too much history to page here, creator left UNKNOWN */
+  const tx=await rpcCall("getTransaction",[arr[arr.length-1].signature,{encoding:"jsonParsed",maxSupportedTransactionVersion:1}]);
+  const keys=tx&&tx.result&&tx.result.transaction&&tx.result.transaction.message&&tx.result.transaction.message.accountKeys||[];
+  const signer=keys.find(k=>k&&k.signer);
+  if(signer&&recordCreator(mint,signer.pubkey,[],"rpc"))return "rpc";
+ }catch(e){}
+ return "none";
+}
+async function creatorSweep(){
+ const due=Object.values(S.pools).filter(p=>p.mint&&isSafeKey(p.mint)&&!S.creators[p.mint]&&(!p.creatorTried||Date.now()-p.creatorTried>30*60000)).slice(0,2);
+ for(const p of due){p.creatorTried=Date.now();
+  try{const how=await resolveCreator(p.mint);if(S.creators[p.mint])log("creator ("+how+") of "+esc(p.sym)+": "+shortA(S.creators[p.mint].creator));}
+  catch(e){log("creator lookup "+esc(p.sym)+": "+(e.message||e));}}
+}
+
+/* ---------- paper trading engine ----------
+$200 start, fixed $20 per coin, top 10 coins always trading (configurable).
+Entry: a whale buy >= whaleMinUsd in a pool we track, at the latest observed pool price (ESTIMATED fill).
+Exit: take-profit +tpPct, stop-loss -slPct, or the entering whale sells. Paper only. */
+function poolPrice(pool){return pool&&fnum(pool.lastPx);}
+function canOpen(mint){return S.settings.paperOn&&Object.keys(S.positions).length<S.settings.maxPos&&!S.positions[mint]&&S.cash>=S.settings.posSizeUsd;}
+function openPosition(pool,whale,ts){
+ if(!canOpen(pool.mint))return false;
+ const px=poolPrice(pool);if(!px||px<=0)return false;
+ const usd=S.settings.posSizeUsd;
+ const epx=px*(1+S.settings.slipPct/100); /* estimated entry pays slippage */
+ S.cash-=usd;
+ S.positions[pool.mint]={mint:pool.mint,sym:pool.sym,pool:pool.addr,qty:usd/epx,entryPx:epx,costUsd:usd,entryAt:ts||Date.now(),entryWhale:whale,peakPx:px*(1-S.settings.slipPct/100),est:true};
+ log("PAPER BUY "+fmtUsd(usd)+" "+esc(pool.sym)+" @ "+epx.toExponential(3)+" incl "+S.settings.slipPct+"% slip (whale "+shortA(whale)+")");
+ return true;
+}
+function closePosition(mint,px,reason,ts){
+ const p=S.positions[mint];if(!p||!px||px<=0)return false;
+ const val=p.qty*px*(1-S.settings.slipPct/100); /* estimated exit pays slippage */
+ S.cash+=val;
+ const pnl=val-p.costUsd;
+ S.closed.unshift({mint:p.mint,sym:p.sym,entryPx:p.entryPx,exitPx:px,costUsd:p.costUsd,exitUsd:val,pnl,reason,entryAt:p.entryAt,exitAt:ts||Date.now(),est:true});
+ if(S.closed.length>200)S.closed.length=200;
+ delete S.positions[mint];
+ log("PAPER SELL "+esc(p.sym)+" @ "+px.toExponential(3)+" = "+fmtUsd(val)+" ("+fmtPct(pnl/p.costUsd*100)+", "+reason+")");
+ checkRace();
+ return true;
+}
+function paperOnWhaleEntry(wallet,w,pool,usd,ts){
+ if(S.positions[pool.mint])return;
+ const arr=S.whaleBuys[pool.mint]=S.whaleBuys[pool.mint]||[];
+ arr.push({w:wallet,ts:ts||Date.now(),usd:usd||0,px:poolPrice(pool)||0});while(arr.length>50)arr.shift();
+ const onBoard=topCoins().some(t=>t.mint===pool.mint);
+ if(S.settings.top10Only&&!onBoard){log("signal "+esc(pool.sym)+": off the top-10 board - skipped (top10Only on)");return;}
+ const need=(S.settings.fastLane&&onBoard)?1:Math.max(1,S.settings.confirmWhales||1);
+ const win=(S.settings.whaleWindowMin||30)*60000;
+ const distinct=new Set(arr.filter(x=>(ts||Date.now())-x.ts<=win).map(x=>x.w));
+ if(distinct.size>=need&&w.entries>=1){if(openPosition(pool,wallet,ts)&&need===1&&S.settings.fastLane)log("FAST LANE: "+esc(pool.sym)+" on the top-10 board - first whale copied early");}
+ else log("signal "+esc(pool.sym)+": "+distinct.size+"/"+need+" distinct whales in "+(S.settings.whaleWindowMin||30)+"m - waiting");
+}
+function paperOnWhaleExit(wallet,pool,ts){
+ const p=S.positions[pool.mint];
+ if(p&&p.entryWhale===wallet){const px=poolPrice(pool);if(px)closePosition(pool.mint,px,"whale exit",ts);}
+}
+/* ---------- top-10 wallet-basis coin board ----------
+Rank every tracked pool by what WALLETS did recently, not by price chatter:
+distinct whales in the window dominate, then whale buy volume, then freshness. */
+function topCoins(){
+ const win=(S.settings.whaleWindowMin||30)*60000,now=Date.now();
+ const mintPool={};for(const p of Object.values(S.pools)){if(p.mint&&!mintPool[p.mint])mintPool[p.mint]=p;}
+ const out=[];
+ for(const mint of Object.keys(mintPool)){
+  const arr=(S.whaleBuys[mint]||[]).filter(x=>now-x.ts<=win);
+  const distinct=new Set(arr.map(x=>x.w));
+  const buyUsd=arr.reduce((s,x)=>s+(x.usd||0),0);
+  const lastAt=arr.length?Math.max(...arr.map(x=>x.ts)):0;
+  const ageMin=lastAt?(now-lastAt)/60000:999;
+  const score=distinct.size*100+Math.min(99,Math.round(buyUsd/100))+Math.max(0,50-Math.round(ageMin*5));
+  out.push({mint,pool:mintPool[mint],sym:mintPool[mint].sym,whales:distinct.size,buyUsd,lastAt,score});
+ }
+ out.sort((a,b)=>b.score-a.score);
+ return out.slice(0,10);
+}
+/* ---------- always-10 trading (boss rule) ----------
+Keep every slot filled from the wallet-basis board so the top 10 coins are always trading.
+A real whale signal inside the window is still required to enter - no blind buys. */
+function keepTopTrading(){
+ if(!S.settings.paperOn||S.settings.always10===false)return;
+ const win=(S.settings.whaleWindowMin||30)*60000,now=Date.now();
+ for(const c of topCoins()){
+  if(Object.keys(S.positions).length>=S.settings.maxPos)break;
+  if(S.cash<S.settings.posSizeUsd)break;
+  if(S.positions[c.mint])continue;
+  const arr=(S.whaleBuys[c.mint]||[]).filter(x=>now-x.ts<=win);
+  if(!arr.length)continue;
+  if(openPosition(c.pool,arr[arr.length-1].w,now))log("ALWAYS-10: filled slot with "+esc(c.sym)+" ("+fmtUsd(S.settings.posSizeUsd)+")");
+ }
+}
+function positionsTick(){
+ for(const mint of Object.keys(S.positions)){
+  const p=S.positions[mint];const pool=S.pools[p.pool];const px=poolPrice(pool);if(!px)continue;
+  const epx=px*(1-S.settings.slipPct/100); /* what an exit would actually estimate to */
+  if(epx>p.peakPx)p.peakPx=epx;
+  const armed=p.peakPx>=p.entryPx*(1+S.settings.armPct/100);
+  if(epx>=p.entryPx*(1+S.settings.tpPct/100))closePosition(mint,px,"take-profit +"+S.settings.tpPct+"%");
+  else if(epx<=p.entryPx*(1-S.settings.slPct/100))closePosition(mint,px,"stop-loss -"+S.settings.slPct+"%");
+  else if(armed&&epx<=p.peakPx*(1-S.settings.trailPct/100))closePosition(mint,px,"trailing stop -"+S.settings.trailPct+"% off peak");
+  else if(Date.now()-p.entryAt>S.settings.maxHoldMin*60000)closePosition(mint,px,"time exit (max hold "+S.settings.maxHoldMin+"m)");
+ }
+}
+function equity(){let e=S.cash;for(const mint of Object.keys(S.positions)){const p=S.positions[mint];const pool=S.pools[p.pool];const px=poolPrice(pool);if(px)e+=p.qty*px*(1-S.settings.slipPct/100);else e+=p.costUsd;}return e;}
+function checkRace(){if(S.raceAchievedAt==null&&equity()>=S.raceTarget){S.raceAchievedAt=Date.now();log("RACE TARGET REACHED: equity "+fmtUsd(equity())+" >= "+fmtUsd(S.raceTarget));toast("TARGET $300 REACHED (paper)");}}
+
+/* ---------- refresh cycle ---------- */
+let scanning=0;
+async function refreshCycle(){
+ S.cycle++;
+ if(S.raceStartAt==null){S.raceStartAt=Date.now();}
+ try{
+  const pools=await fetchNewPools();
+  let added=0;
+  for(const d of pools){
+   const a=d.attributes;if(!a)continue;
+   const addr=d.id&&d.id.split("_")[1]||a.address;
+   if(!isSafeKey(addr))continue;
+   const mint=a.base_token_address||"";
+   if(!S.pools[addr]){
+    const created=new Date(a.pool_created_at||0).getTime();
+    S.pools[addr]={addr,mint:isSafeKey(mint)?mint:addr,sym:(a.name||"?").split("/")[0].trim(),created,firstPx:fnum(a.base_token_price_usd),lastPx:fnum(a.base_token_price_usd),reserve:fnum(a.reserve_in_usd),seenTx:{},addedAt:Date.now()};
+    added++;
+   }else{
+    S.pools[addr].lastPx=fnum(a.base_token_price_usd)||S.pools[addr].lastPx;
+    S.pools[addr].reserve=fnum(a.reserve_in_usd)||S.pools[addr].reserve;
+   }
+  }
+  if(added)log(added+" new pool(s) discovered");
+  /* scan a rotating slice of fresh pools for whale trades */
+  const fresh=Object.values(S.pools).filter(p=>p.created&&Date.now()-p.created<48*3600e3&&(p.reserve||0)>=1000);
+  const scan=fresh.slice(scanning%Math.max(1,fresh.length),scanning%Math.max(1,fresh.length)+S.settings.maxPoolScan);
+  scanning+=S.settings.maxPoolScan;
+  let nw=0,nx=0;
+  for(const p of scan){
+   try{const tr=await fetchPoolTrades(p.addr);const r=processTrades(p.addr,tr);nw+=r.newWhales;nx+=r.newExits;}
+   catch(e){log("trades "+shortA(p.addr)+": "+(e.message||e));}
+  }
+  /* fast rescan: the top-10 wallet-basis coins every single cycle */
+  const scanned=new Set(scan.map(p=>p.addr));
+  for(const t of topCoins()){const p=t.pool;if(!p||scanned.has(p.addr))continue;
+   try{const tr=await fetchPoolTrades(p.addr);const r=processTrades(p.addr,tr);nw+=r.newWhales;nx+=r.newExits;}
+   catch(e){log("top10 scan "+esc(t.sym)+": "+(e.message||e));}
+  }
+  /* refresh prices of open positions */
+  const openPools=[...new Set(Object.values(S.positions).map(p=>p.pool))];
+  if(openPools.length){
+   try{const multi=await fetchPoolsMulti(openPools);
+    for(const d of multi){const a=d.attributes;if(!a)continue;const addr=d.id&&d.id.split("_")[1]||a.address;if(S.pools[addr]){const px=fnum(a.base_token_price_usd);if(px)S.pools[addr].lastPx=px;S.pools[addr].reserve=fnum(a.reserve_in_usd)||S.pools[addr].reserve;}}
+   }catch(e){log("price refresh: "+(e.message||e));}
+  }
+  try{await creatorSweep();}catch(e){log("creator sweep: "+(e.message||e));}
+  positionsTick();keepTopTrading();checkRace();persist();
+  $("#status").textContent="cycle "+S.cycle+" | GT "+S.health.gt.st+" "+S.health.gt.ms+"ms | RC "+S.health.rc.st+" | RPC "+S.health.rpc.st+" | pools "+Object.keys(S.pools).length+" | whales "+Object.keys(S.whales).length+" | creators "+Object.keys(S.creatorWallets).length+(nw?" | +"+nw+" whale buys":"");
+ }catch(e){
+  $("#status").textContent="cycle "+S.cycle+" | GT "+S.health.gt.st+" ("+(e.message||e)+")";
+ }
+ render();
+}
+
+/* ---------- views ---------- */
+const VIEWS={};
+function gaugeSvg(pct){
+ const p=Math.max(0,Math.min(1,pct));const r=52,c=2*Math.PI*r,off=c*(1-p);
+ const col=p>=1?"var(--good)":"var(--gold)";
+ return '<svg width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="'+r+'" fill="none" stroke="#221d12" stroke-width="11"/>'
+ +'<circle cx="65" cy="65" r="'+r+'" fill="none" stroke="'+col+'" stroke-width="11" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 65 65)" style="filter:drop-shadow(0 0 6px rgba(255,138,0,.6))"/>'
+ +'<text x="65" y="61" text-anchor="middle" fill="var(--txt)" font-size="17" font-weight="800">'+Math.round(p*100)+'%</text>'
+ +'<text x="65" y="80" text-anchor="middle" fill="var(--mu)" font-size="10">of $300</text></svg>';
+}
+VIEWS.Race=function(){
+ const eq=equity();const pct=(eq-S.raceStart)/(S.raceTarget-S.raceStart);
+ const wins=S.closed.filter(c=>c.pnl>0).length,loss=S.closed.filter(c=>c.pnl<=0).length;
+ const open=Object.values(S.positions);
+ let rows=open.map(p=>{const pool=S.pools[p.pool];const px=poolPrice(pool);const val=px?p.qty*px*(1-S.settings.slipPct/100):null;const pnl=val!=null?val-p.costUsd:null;
+  return "<tr><td>"+esc(p.sym)+"</td><td class='mono'>"+fmtUsd(p.costUsd)+"</td><td class='mono'>"+(px?px.toExponential(3):"?")+"</td><td class='mono "+(pnl!=null?(pnl>=0?"posOpen":"posLoss"):"")+"'>"+(pnl!=null?fmtPct(pnl/p.costUsd*100):"?")+"</td><td class='muted'>"+fmtAge(p.entryAt)+"</td></tr>";}).join("");
+ if(!open.length)rows="<tr><td colspan=5 class='muted'>no open positions - waiting for a whale entry</td></tr>";
+ const closed=S.closed.slice(0,15).map(c=>"<tr><td>"+esc(c.sym)+"</td><td class='mono'>"+fmtUsd(c.exitUsd)+"</td><td class='mono "+(c.pnl>=0?"posWin":"posLoss")+"'>"+fmtUsd(c.pnl)+"</td><td class='muted'>"+esc(c.reason)+"</td><td class='muted'>"+fmtAge(c.exitAt)+"</td></tr>").join("");
+ return '<div class="card glow"><h2>The Race: $200 to $300 (paper)</h2><div class="gaugeWrap">'+gaugeSvg(pct)
+ +'<div class="kv"><b>equity (exit-adj est)</b><span class="big">'+fmtUsd(eq)+'</span>'
+ +'<b>cash</b><span class="mono">'+fmtUsd(S.cash)+'</span>'
+ +'<b>open positions</b><span class="mono">'+open.length+' / '+S.settings.maxPos+'</span>'
+ +'<b>closed trades</b><span class="mono">'+wins+' win / '+loss+' loss</span>'
+ +'<b>race started</b><span class="mono">'+(S.raceStartAt?new Date(S.raceStartAt).toLocaleString():"-")+'</span>'
+ +'<b>target hit</b><span>'+(S.raceAchievedAt?('<span class="badge ok">'+new Date(S.raceAchievedAt).toLocaleString()+'</span>'):'<span class="badge warn">not yet</span>')+'</span></div></div>'
+ +'<div class="note">Fills are ESTIMATED: entries pay +'+S.settings.slipPct+'% and exits -'+S.settings.slipPct+'% slippage, and the equity/gauge above is exit-adjusted too - the race can only be won on what a sale would estimate to, not on a raw spot mark. Paper trading only.</div></div>'
+ +'<div class="card"><h2>Open positions</h2><div class="tscroll"><table><thead><tr><th>token</th><th>in</th><th>last px</th><th>pnl</th><th>age</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
+ +'<div class="card"><h2>Closed trades</h2><div class="tscroll"><table><thead><tr><th>token</th><th>out</th><th>pnl</th><th>reason</th><th>when</th></tr></thead><tbody>'+(closed||"<tr><td colspan=5 class='muted'>none yet</td></tr>")+'</tbody></table></div></div>';
+};
+VIEWS["Top 10"]=function(){
+ const tops=topCoins();
+ const rows=tops.map((t,i)=>{const px=t.pool.lastPx;
+  return "<tr><td class='mono'>"+(i+1)+"</td><td>"+esc(t.sym)+"</td><td class='mono'>"+t.whales+"</td><td class='mono'>"+fmtUsd(t.buyUsd)+"</td><td class='muted'>"+fmtAge(t.lastAt)+"</td><td class='mono'>"+(px?px.toExponential(3):"?")+"</td><td class='mono'>"+fmtUsd(t.pool.reserve)+"</td><td class='mono'>"+t.score+"</td></tr>";}).join("");
+ return '<div class="card glow"><h2>Top 10 coins - wallet basis</h2><div class="note">Ranked by what tracked whale WALLETS did in the last '+S.settings.whaleWindowMin+'m: distinct whales dominate (x100), then whale buy volume, then freshness. This board is rescanned every cycle and the auto trader lives here.</div>'
+ +'<div class="tscroll"><table><thead><tr><th>#</th><th>token</th><th>whales</th><th>whale vol</th><th>last buy</th><th>price</th><th>liq</th><th>score</th></tr></thead><tbody>'+(rows||"<tr><td colspan=8 class='muted'>no whale activity yet - the scanner needs a few cycles</td></tr>")+'</tbody></table></div></div>';
+};
+VIEWS.Whales=function(){
+ const ws=Object.values(S.whales).sort((a,b)=>(b.totalBuyUsd||0)-(a.totalBuyUsd||0));
+ const rows=ws.slice(0,50).map(w=>{const cw=S.creatorWallets[w.addr];const mh=medHold(w);
+  return "<tr><td class='mono'><a href='https://solscan.io/account/"+esc(w.addr)+"' target='_blank' rel='noopener'>"+shortA(w.addr)+"</a>"+(cw?" <span class='pill'>CREATOR"+(cw.mints.length>1?" x"+cw.mints.length:"")+"</span>":"")+"</td>"
+  +"<td><span class='badge "+(classifyWhale(w)==="FLIPPER"?"warn":classifyWhale(w)==="HOLDER"?"ok":"info")+"'>"+classifyWhale(w)+"</span></td>"
+  +"<td class='mono'>"+w.entries+"</td><td class='mono'>"+w.exits+"</td><td class='mono'>"+(mh!=null?mh+"m":"-")+"</td><td class='mono'>"+(w.rounds?Math.round((w.wins||0)/w.rounds*100)+"% ("+w.rounds+")":"-")+"</td><td class='mono'>"+fmtUsd(w.totalBuyUsd)+"</td><td class='muted'>"+fmtAge(w.lastAt)+"</td></tr>";}).join("");
+ const cws=Object.values(S.creatorWallets).sort((a,b)=>b.mints.length-a.mints.length||b.hits-a.hits);
+ const crows=cws.slice(0,20).map(c=>"<tr><td class='mono'><a href='https://solscan.io/account/"+esc(c.addr)+"' target='_blank' rel='noopener'>"+shortA(c.addr)+"</a></td><td class='mono'>"+c.mints.length+"</td><td class='mono'>"+c.hits+"</td><td class='mono'>"+(c.dumps?"<span class='badge bad'>"+c.dumps+"</span>":"0")+"</td><td class='muted'>"+fmtAge(c.at)+"</td></tr>").join("");
+ return '<div class="card"><h2>Tracked whales ('+ws.length+')</h2><div class="note">Whale = one observed buy >= '+fmtUsd(S.settings.whaleMinUsd)+' in a pool we track (GeckoTerminal trades). FLIPPER = exited within '+S.settings.flipMin+'m of entry. Window: only what this page has observed - NOT full chain history (that needs a keyed API, honestly out of scope for a free single file).</div>'
+ +'<div class="tscroll"><table><thead><tr><th>wallet</th><th>class</th><th>buys</th><th>sells</th><th>med hold</th><th>win%</th><th>buy vol</th><th>last seen</th></tr></thead><tbody>'+(rows||"<tr><td colspan=8 class='muted'>none observed yet - the scanner runs every cycle</td></tr>")+'</tbody></table></div></div>'
+ +'<div class="card"><h2>Coin creators ('+cws.length+')</h2><div class="note">Deployer wallets of tracked tokens, via rugcheck (primary) or the oldest mint transaction fee payer on public Solana RPC (fallback). Unresolved creators stay UNKNOWN - never guessed. hits = their other tokens that reached 100K+ market cap (rugcheck history).</div>'
+ +'<div class="tscroll"><table><thead><tr><th>creator wallet</th><th>tokens</th><th>hits</th><th>dumps</th><th>resolved</th></tr></thead><tbody>'+(crows||"<tr><td colspan=5 class='muted'>none resolved yet - the lookup runs every cycle, 2 mints at a time</td></tr>")+'</tbody></table></div></div>';
+};
+VIEWS.Pools=function(){
+ const ps=Object.values(S.pools).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,50);
+ const rows=ps.map(p=>"<tr><td>"+esc(p.sym)+"</td><td class='mono'>"+(p.lastPx?p.lastPx.toExponential(3):"?")+"</td><td class='mono'>"+fmtUsd(p.reserve)+"</td><td class='muted'>"+fmtAge(p.created)+"</td><td class='mono'><a href='https://www.geckoterminal.com/solana/pools/"+esc(p.addr)+"' target='_blank' rel='noopener'>GT</a></td></tr>").join("");
+ return '<div class="card"><h2>Discovered pools ('+Object.keys(S.pools).length+')</h2><div class="tscroll"><table><thead><tr><th>token</th><th>price</th><th>liquidity</th><th>age</th><th></th></tr></thead><tbody>'+(rows||"<tr><td colspan=5 class='muted'>none yet</td></tr>")+'</tbody></table></div></div>';
+};
+VIEWS.Log=function(){
+ return '<div class="card"><h2>Activity</h2><div class="logbox">'+S.log.map(esc).join("\n")+'</div></div>';
+};
+VIEWS.Settings=function(){
+ const st=S.settings;
+ const row=(l,k,h)=>'<div class="setrow"><div><label>'+l+'</label><div class="hint">'+h+'</div></div><input type="number" value="'+st[k]+'" onchange="setPref(\''+k+'\',this.value)"></div>';
+ return '<div class="card"><h2>Settings (this device)</h2>'
+ +row("Refresh interval (sec)","refreshSec","60-300; free rate limits respected")
+ +row("Whale minimum buy ($)","whaleMinUsd","single-trade size that counts as a whale")
+ +row("Paper position size ($)","posSizeUsd","fixed $20 per coin - boss rule")
+ +row("Take-profit %","tpPct","auto paper exit at this gain")
+ +row("Stop-loss %","slPct","auto paper exit at this loss")
+ +row("Slippage % each way","slipPct","estimated cost on entry AND exit; equity is exit-adjusted")
+ +row("Fast-flip window (min)","flipMin","exit within this many minutes = fast flip")
+ +row("Trailing stop % off peak","trailPct","once armed, exit this far below the peak (exit-adjusted)")
+ +row("Trailing arm %","armPct","profit level that arms the trailing stop")
+ +row("Max hold (min)","maxHoldMin","time exit: no slow holds in a fast-profit game")
+ +row("Whales to confirm entry","confirmWhales","distinct whale wallets needed within the window before auto buy")
+ +row("Confirm window (min)","whaleWindowMin","the window for the confirmation count above")
+ +row("Max open positions","maxPos","race rule: 10 coins always trading")
+ +row("Pools scanned per cycle","maxPoolScan","rate-friendly rotation")
+ +'<div class="setrow"><div><label>Auto paper trading</label><div class="hint">master switch</div></div><button class="btn ghost" onclick="togglePaper()">'+(st.paperOn?"ON":"OFF")+'</button></div>'
+ +'<div class="setrow"><div><label>Fast lane</label><div class="hint">on the top-10 board, one whale is enough to enter (copy early)</div></div><button class="btn ghost" onclick="toggleSet(\'fastLane\')">'+(st.fastLane?"ON":"OFF")+'</button></div>'
+ +'<div class="setrow"><div><label>Always 10 trading</label><div class="hint">keep every slot filled from the top-10 wallet-basis board - the top 10 coins are always trading</div></div><button class="btn ghost" onclick="toggleSet(\'always10\')">'+(st.always10!==false?"ON":"OFF")+'</button></div>'
+ +'<div class="setrow"><div><label>Top-10 only</label><div class="hint">ignore signals from coins off the board entirely</div></div><button class="btn ghost" onclick="toggleSet(\'top10Only\')">'+(st.top10Only?"ON":"OFF")+'</button></div>'
+ +'<div class="setrow"><div><label>Reset race</label><div class="hint">wipe positions, closed trades, whales and cash back to $200</div></div><button class="btn ghost" onclick="resetRace()">reset</button></div>'
+ +'</div>'
+ +'<div class="card"><h2>About - honest limits '+VER+'</h2><ul style="font-size:12px;color:var(--mu)">'
+ +'<li>Data: GeckoTerminal free API (new pools, pool trades, prices); rugcheck (creator, token history); public Solana RPC (deployer fallback). No keys, rate-limited; a DOWN source shows as missing, never fabricated.</li>'
+ +'<li>Whales: only wallets observed in trades while this page runs - not full-chain history (needs a keyed API like Helius, honestly out of scope here).</li>'
+ +'<li>Creators: rugcheck first, oldest-tx fee payer via public RPC second. Mints with 1000+ txs stay UNKNOWN - no guessing.</li>'
+ +'<li>Exits: take-profit, stop-loss, trailing stop (arms at +'+S.settings.armPct+'%, trails '+S.settings.trailPct+'% off peak), whale-exit, CREATOR DUMP (a deployer selling their own coin closes the position instantly), and a '+S.settings.maxHoldMin+'m time exit - quick profit, fast exits.</li>'
+ +'<li>Top 10 board: coins ranked by tracked-wallet activity in the last '+S.settings.whaleWindowMin+'m (distinct whales, whale volume, freshness) and rescanned every cycle. Fast lane: on-board coins need just 1 whale to enter; off-board coins need '+S.settings.confirmWhales+'.</li>'
+ +'<li>Whale win%: on every whale exit, the pool price is compared to the price at that whale entry signal - wins and losses are counted per wallet.</li>'
+ +'<li>Paper fills are ESTIMATED with slippage on entry AND exit; equity and the race gauge are exit-adjusted, so the race cannot be won on a raw spot mark. Paper profit is not real profit.</li>'
+ +'<li>Everything persists in this browser localStorage only. Prior version files stay in the repo for rollback.</li></ul></div>'
+ +'<div class="card"><h2>Self-test</h2><div class="note">Runs the app own checks in THIS browser. FAIL is shown, not hidden. LIVE checks need network; a DOWN live source is reported, not counted as a code failure.</div><button class="btn" onclick="runSelfTest()">Run self-test</button><div id="selftest" class="note"></div></div>'
+ +'<div class="card"><h2>Upgrade log</h2><div class="note">v005 (2026-12-02): new boss numbers - $200 start, fixed $20 per coin, race target $300; always-10 trading engine keeps all 10 slots filled from the wallet-basis top-10 board every cycle (a real whale signal in the window is still required - no blind buys); Always-10 switch in Settings; 25 self-tests.\nv004 (2026-12-02): creator-dump instant exit (a deployer selling their own coin closes the position and flags the creator board); per-whale win% from entry-signal price to exit price; fast lane - one whale is enough on the top-10 board, two off it; top10Only switch; signal price recorded for every whale buy; 23 self-tests.\nv003 (2026-12-02): Top-10 wallet-basis coin board (distinct whales in the window dominate the rank) with fast rescan of those pools every cycle; trailing stop (arms +30%, trails 25% off peak) and a 6h time exit - quick-profit, fast-exit rules per the new directive; whale buy volume recorded per signal; 20 self-tests.\nv002 (2026-12-02): coin-creator detection (rugcheck primary, public Solana RPC fallback, unknown stays unknown); creator badges and a Creators board with serial-creator history; slippage-honest paper accounting (entry and exit, exit-adjusted equity and race); 2-whale confirmation entries inside a 30m window (configurable); per-whale median hold time and a configurable fast-flip window; rugcheck/RPC health in the status line; 16 self-tests.\nv001 (2026-12-02): first release of the whale-tracker rematch line. Fresh black/gold design; whale discovery from live pool trades; auto paper trader $100 to $150, max 10 positions, TP/SL and whale-exit exits; honest About; 12 self-tests. Earlier line: solana_intelligence v001-v109 kept in this repo (bota/).</div></div>';
+};
+window.setPref=(k,v)=>{const n=fnum(v);if(n==null)return;S.settings[k]=n;persist();render();};
+window.togglePaper=()=>{S.settings.paperOn=!S.settings.paperOn;persist();render();};
+window.toggleSet=k=>{S.settings[k]=!S.settings[k];persist();render();};
+window.resetRace=()=>{if(!confirm("Reset the race? Positions, closed trades, whales and cash are wiped; $200 fresh start."))return;S.cash=200;S.positions={};S.closed=[];S.whales={};S.pools={};S.raceStartAt=Date.now();S.raceAchievedAt=null;log("race reset to $200");persist();render();};
+
+/* ---------- self-test ---------- */
+window.runSelfTest=async function(){
+ const out=[];const t=(name,ok,detail)=>out.push({name,ok,detail});
+ t("esc() blocks HTML injection",esc('<img src=x onerror=1>').indexOf("<")===-1,"feed strings render into table cells");
+ t("key guard rejects prototype-magic names",isSafeKey("__proto__")===false&&isSafeKey("constructor")===false&&isSafeKey("goodWallet1")===true,"feed wallet/mint strings become object keys");
+ t("paper engine opens within rules",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,set:{...S.settings}};try{S.cash=100;S.positions={};S.settings.maxPos=2;S.settings.posSizeUsd=10;S.pools={P1:{addr:"P1",mint:"MINT1",sym:"T1",lastPx:0.05}};const p=S.pools.P1;const a=openPosition(p,"W1",1000);const b=openPosition({addr:"P2",mint:"MINT2",sym:"T2",lastPx:0.05},"W2",1001);const c=openPosition({addr:"P3",mint:"MINT3",sym:"T3",lastPx:0.05},"W3",1002);const dup=openPosition(p,"W1",1003);return a&&b&&!c&&!dup&&S.cash===80;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.settings=sv.set;}})(),"max 2 here (race default 10), no duplicate mint, cash debited exactly");
+ t("take-profit and stop-loss fire at configured levels",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,cl:S.closed,set:{...S.settings}};try{S.cash=90;S.closed=[];S.positions={};S.settings.tpPct=50;S.settings.slPct=30;S.settings.slipPct=2;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W",1000);S.pools.P1.lastPx=0.079;positionsTick();const tp=S.closed.length===1&&S.closed[0].reason.indexOf("take-profit")===0;S.positions={};S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};S.cash=90;openPosition(S.pools.P1,"W",1000);S.pools.P1.lastPx=0.036;positionsTick();const sl=S.closed.length===2&&S.closed[0].reason.indexOf("stop-loss")===0;return tp&&sl;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.closed=sv.cl;S.settings=sv.set;}})(),"0.05 entry: +50% target 0.075, -30% stop 0.035");
+ t("equity math: exit-adjusted marked positions",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,set:{...S.settings}};try{S.cash=100;S.positions={};S.settings.slipPct=2;S.settings.posSizeUsd=10;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W",1000);S.pools.P1.lastPx=0.15;const e=equity();return Math.abs(e-118.8235)<1e-3;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.settings=sv.set;}})(),"0.05 spot, 2% slip each way: entry 0.051, 0.15 marked less exit slip = $28.82, equity $118.82 (raw spot would overstate $120)");
+ t("race flag trips at target",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,ra:S.raceAchievedAt,rt:S.raceTarget,set:{...S.settings}};try{S.cash=100;S.raceAchievedAt=null;S.raceTarget=150;S.positions={};S.settings.slipPct=2;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W",1000);S.pools.P1.lastPx=0.35;positionsTick();checkRace();const hit=S.raceAchievedAt!=null;return hit;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.raceAchievedAt=sv.ra;S.raceTarget=sv.rt;S.settings=sv.set;}})(),"$10 at 7x less slips = $67.25 + $90 = $157.25 >= $150 (target overridden here; live target $300)");
+ t("whale classification: flipper vs holder",(()=>{const w1={entries:2,exits:2,fastFlips:1};const w2={entries:1,exits:0,fastFlips:0};return classifyWhale(w1)==="FLIPPER"&&classifyWhale(w2)==="HOLDER";})(),"fast in-out wallets read as FLIPPER, no-sell as HOLDER");
+ t("trade processor ignores unsafe wallets and non-finite volumes",(()=>{const sv={po:S.pools,wh:S.whales};try{S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};S.whales={};const r=processTrades("P1",[{id:"x1",attributes:{tx_from_address:"__proto__",kind:"buy",volume_in_usd:"1e999",block_timestamp:new Date().toISOString()}},{id:"x2",attributes:{tx_from_address:"WGOOD1",kind:"buy",volume_in_usd:"notanumber",block_timestamp:new Date().toISOString()}}]);return r.newWhales===0&&Object.keys(S.whales).length===0;}finally{S.pools=sv.po;S.whales=sv.wh;}})(),"crafted feed rows cannot mint whales");
+ t("whale entry triggers paper buy; whale sell closes it",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,wh:S.whales,wb:S.whaleBuys,cl:S.closed,set:{...S.settings}};try{S.cash=100;S.positions={};S.closed=[];S.whales={};S.whaleBuys={};S.settings.paperOn=true;S.settings.posSizeUsd=10;S.settings.confirmWhales=1;S.settings.slipPct=2;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};const buy=[{id:"b1",attributes:{tx_from_address:"WREAL1",kind:"buy",volume_in_usd:"900",block_timestamp:new Date(1000).toISOString()}}];processTrades("P1",buy);const opened=!!S.positions.M1;S.pools.P1.lastPx=0.06;const sell=[{id:"s1",attributes:{tx_from_address:"WREAL1",kind:"sell",volume_in_usd:"900",block_timestamp:new Date(2000).toISOString()}}];processTrades("P1",sell);const closedOk=!S.positions.M1&&S.closed.length===1&&S.closed[0].reason==="whale exit"&&Math.abs(S.closed[0].pnl-1.52941)<1e-4;return opened&&closedOk;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.closed=sv.cl;S.settings=sv.set;}})(),"buy $10 at 0.05 +2% slip, whale exit at 0.06 -2% slip = +$1.53 paper");
+ t("entry price includes slippage",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,set:{...S.settings}};try{S.cash=100;S.positions={};S.settings.slipPct=2;S.settings.posSizeUsd=10;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W",1000);const p=S.positions.M1;return Math.abs(p.entryPx-0.051)<1e-9&&Math.abs(p.qty-10/0.051)<1e-6;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.settings=sv.set;}})(),"0.05 spot -> 0.051 entry at 2% slip");
+ t("entry needs 2 distinct whales inside the window",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,wh:S.whales,wb:S.whaleBuys,cl:S.closed,set:{...S.settings}};try{S.cash=100;S.positions={};S.closed=[];S.whales={};S.whaleBuys={};S.settings.paperOn=true;S.settings.posSizeUsd=10;S.settings.confirmWhales=2;S.settings.fastLane=false;S.settings.whaleWindowMin=30;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};const mk=(id,w,ts)=>({id,attributes:{tx_from_address:w,kind:"buy",volume_in_usd:"900",block_timestamp:new Date(ts).toISOString()}});processTrades("P1",[mk("a1","WALPHA1",10000)]);const afterOne=!!S.positions.M1;processTrades("P1",[mk("a2","WALPHA1",20000)]);const afterSameWallet=!!S.positions.M1;processTrades("P1",[mk("a3","WBETA22",30000)]);const afterSecond=!!S.positions.M1;return !afterOne&&!afterSameWallet&&afterSecond;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.closed=sv.cl;S.settings=sv.set;}})(),"one whale waits, the same wallet twice still waits, a second distinct wallet buys");
+ t("creator record: serial history and key guard",(()=>{const sv={cr:S.creators,cw:S.creatorWallets};try{S.creators={};S.creatorWallets={};const ok1=recordCreator("MINTX","WCREAT1",[{marketCap:200000},{marketCap:5},{marketCap:150000}],"rugcheck");const ok2=recordCreator("MINTY","WCREAT1",[],"rpc");const bad=recordCreator("MINTZ","__proto__",[],"rugcheck");const c=S.creatorWallets.WCREAT1;return ok1&&ok2&&!bad&&S.creators.MINTX.hits===2&&S.creators.MINTY.hits===0&&c.mints.length===2&&c.hits===2;}finally{S.creators=sv.cr;S.creatorWallets=sv.cw;}})(),"2 tokens above 100K mcap = 2 hits; one wallet with 2 mints = serial creator; unsafe creator rejected");
+ t("fast flip measured from real hold minutes",(()=>{const sv={po:S.pools,wh:S.whales,wb:S.whaleBuys,set:{...S.settings}};try{S.settings.paperOn=false;S.settings.flipMin=30;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};S.whales={};S.whaleBuys={};const mk=(id,w,k,ts)=>({id,attributes:{tx_from_address:w,kind:k,volume_in_usd:"900",block_timestamp:new Date(ts).toISOString()}});processTrades("P1",[mk("b1","WHOLD1","buy",1000000)]);processTrades("P1",[mk("s1","WHOLD1","sell",1000000+10*60000)]);const w=S.whales.WHOLD1;return w.fastFlips===1&&medHold(w)===10;}finally{S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.settings=sv.set;}})(),"buy then sell 10 minutes later: 1 fast flip, median hold 10m (window 30m)");
+ t("persistence round-trip preserves race state",(()=>{const sv={cash:S.cash};try{S.cash=77.5;persist();const j=JSON.parse(localStorage.getItem("swt1"));return j&&j.cash===77.5;}finally{S.cash=sv.cash;persist();}})(),"localStorage only");
+ t("non-finite feed price never enters pool state",(()=>{const sv={po:S.pools};try{S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};S.pools.P1.lastPx=fnum("1e999")||S.pools.P1.lastPx;return S.pools.P1.lastPx===0.05;}finally{S.pools=sv.po;}})(),"Infinity keeps the last good price");
+ t("trailing stop locks profit off the peak",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,cl:S.closed,set:{...S.settings}};try{S.cash=90;S.closed=[];S.positions={};S.settings.slipPct=2;S.settings.tpPct=50;S.settings.slPct=30;S.settings.armPct=30;S.settings.trailPct=25;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W");S.pools.P1.lastPx=0.073;positionsTick();const armed=!!S.positions.M1&&S.positions.M1.peakPx>0.07;S.pools.P1.lastPx=0.054;positionsTick();const tr=S.closed.length===1&&S.closed[0].reason.indexOf("trailing stop")===0;return armed&&tr;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.closed=sv.cl;S.settings=sv.set;}})(),"rally to +40% arms it, drop to 25% off peak closes - not stop-loss, not take-profit");
+ t("time exit closes slow holds",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,cl:S.closed,set:{...S.settings}};try{S.cash=90;S.closed=[];S.positions={};S.settings.slipPct=2;S.settings.maxHoldMin=360;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05}};openPosition(S.pools.P1,"W",1000);S.positions.M1.entryAt=Date.now()-7*3600e3;positionsTick();return S.closed.length===1&&S.closed[0].reason.indexOf("time exit")===0;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.closed=sv.cl;S.settings=sv.set;}})(),"7h hold with a 6h limit closes as time exit");
+ t("top-10 ranks by distinct whales then volume",(()=>{const sv={po:S.pools,wb:S.whaleBuys,set:{...S.settings}};try{const now=Date.now();S.settings.whaleWindowMin=30;S.pools={P1:{addr:"P1",mint:"M1",sym:"T1"},P2:{addr:"P2",mint:"M2",sym:"T2"},P3:{addr:"P3",mint:"M3",sym:"T3"}};S.whaleBuys={M1:[{w:"A",ts:now-60000,usd:900},{w:"B",ts:now-60000,usd:800},{w:"C",ts:now-60000,usd:700}],M2:[{w:"A",ts:now-20*60000,usd:9000}],M3:[{w:"A",ts:now-20*60000,usd:900},{w:"B",ts:now-20*60000,usd:900}]};const r=topCoins();return r[0].mint==="M1"&&r[1].mint==="M3"&&r[2].mint==="M2";}finally{S.pools=sv.po;S.whaleBuys=sv.wb;S.settings=sv.set;}})(),"3 distinct whales beat 2 beat 1 - a big single-wallet buy loses to a smaller crowd");
+ t("top-10 board caps at ten",(()=>{const sv={po:S.pools,wb:S.whaleBuys,set:{...S.settings}};try{const now=Date.now();S.settings.whaleWindowMin=30;S.pools={};S.whaleBuys={};for(let i=0;i<12;i++){S.pools["P"+i]={addr:"P"+i,mint:"MM"+i,sym:"T"+i};S.whaleBuys["MM"+i]=[{w:"WA",ts:now-60000,usd:900+i}]};return topCoins().length===10;}finally{S.pools=sv.po;S.whaleBuys=sv.wb;S.settings=sv.set;}})(),"12 active mints, 10 rows");
+ t("creator dump closes the position instantly",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,wh:S.whales,wb:S.whaleBuys,cl:S.closed,cr:S.creators,cw:S.creatorWallets,set:{...S.settings}};try{S.cash=100;S.positions={};S.closed=[];S.whales={};S.whaleBuys={};S.creatorWallets={};S.settings.slipPct=2;S.settings.posSizeUsd=10;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};S.creators={M1:{creator:"WDEPLOY1",tokens:1,hits:0,at:1,src:"rugcheck"}};S.creatorWallets={WDEPLOY1:{addr:"WDEPLOY1",mints:["M1"],hits:0,at:1}};openPosition(S.pools.P1,"W",1000);processTrades("P1",[{id:"d1",attributes:{tx_from_address:"WDEPLOY1",kind:"sell",volume_in_usd:"9000",block_timestamp:new Date(2000).toISOString()}}]);return !S.positions.M1&&S.closed.length===1&&S.closed[0].reason==="creator dump"&&S.creatorWallets.WDEPLOY1.dumps===1;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.closed=sv.cl;S.creators=sv.cr;S.creatorWallets=sv.cw;S.settings=sv.set;}})(),"deployer sells their own coin: instant exit + dump flag, even though the deployer was never a tracked whale");
+ t("fast lane: one whale enters a top-10 coin",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,wh:S.whales,wb:S.whaleBuys,cl:S.closed,set:{...S.settings}};try{S.cash=100;S.positions={};S.closed=[];S.whales={};S.whaleBuys={};S.settings.paperOn=true;S.settings.posSizeUsd=10;S.settings.confirmWhales=2;S.settings.fastLane=true;S.settings.whaleWindowMin=30;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};processTrades("P1",[{id:"f1",attributes:{tx_from_address:"WFAST01",kind:"buy",volume_in_usd:"900",block_timestamp:new Date().toISOString()}}]);return !!S.positions.M1;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.closed=sv.cl;S.settings=sv.set;}})(),"confirmWhales is 2 but a fresh on-board coin enters on the first whale");
+ t("whale win% tracked from signal price to exit",(()=>{const sv={po:S.pools,wh:S.whales,wb:S.whaleBuys,set:{...S.settings}};try{S.settings.paperOn=false;S.pools={P1:{addr:"P1",mint:"M1",sym:"T",lastPx:0.05,seenTx:{}}};S.whales={};S.whaleBuys={};const mk=(id,k,ts)=>({id,attributes:{tx_from_address:"WPWIN01",kind:k,volume_in_usd:"900",block_timestamp:new Date(ts).toISOString()}});processTrades("P1",[mk("w1","buy",1000000)]);S.pools.P1.lastPx=0.06;processTrades("P1",[mk("w2","sell",2000000)]);const afterWin=S.whales.WPWIN01.wins===1&&S.whales.WPWIN01.rounds===1;processTrades("P1",[mk("w3","buy",3000000)]);S.pools.P1.lastPx=0.05;processTrades("P1",[mk("w4","sell",4000000)]);const w=S.whales.WPWIN01;return afterWin&&w.losses===1&&w.rounds===2;}finally{S.pools=sv.po;S.whales=sv.wh;S.whaleBuys=sv.wb;S.settings=sv.set;}})(),"exit above signal price = win, below = loss, per wallet");
+ t("race defaults: $200 start, $20 per coin, $300 target",S.raceStart===200&&S.raceTarget===300&&DEFAULTS.posSizeUsd===20&&DEFAULTS.always10===true,"boss numbers of Dec 2 01:24");
+ t("always-10 fills every slot from the board",(()=>{const sv={cash:S.cash,pos:S.positions,po:S.pools,wb:S.whaleBuys,set:{...S.settings}};try{S.cash=200;S.positions={};S.settings.posSizeUsd=20;S.settings.maxPos=10;S.settings.always10=true;S.settings.paperOn=true;S.settings.slipPct=2;S.settings.whaleWindowMin=30;S.pools={};S.whaleBuys={};const now=Date.now();for(let i=1;i<=12;i++){const m="M"+i,a="P"+i;S.pools[a]={addr:a,mint:m,sym:"T"+i,lastPx:0.05,reserve:5000,created:now-3600e3};S.whaleBuys[m]=[{w:"W"+i,usd:900,ts:now-60000}];}keepTopTrading();const n=Object.keys(S.positions).length;return n===10&&Math.abs(S.cash)<1e-9;}finally{S.cash=sv.cash;S.positions=sv.pos;S.pools=sv.po;S.whaleBuys=sv.wb;S.settings=sv.set;}})(),"12 board coins with whale signals, $200 at $20 each = exactly 10 open, cash 0");
+ let liveState=false,liveNote="not run";
+ try{const j=await fetchNewPools();liveState=true;liveNote=j.length+" fresh pools returned";}
+ catch(e){const m=String(e&&e.message||e);if(m==="429"){liveState=null;liveNote="GT rate-limited this moment (429) - honest backoff engaged";}else if(m==="backoff"){liveState=null;liveNote="GT backoff window active from an earlier 429";}else if(m.indexOf("http ")===0){liveState=false;liveNote="GT answered with an error: "+m;}else{liveState=null;liveNote="no network path to GT from this environment (environmental, not a code failure): "+m;}}
+ out.push({name:"LIVE: GeckoTerminal new-pools answers",ok:liveState,detail:"LIVE check - a DOWN or rate-limited source means no data this cycle, never fabricated data. "+liveNote});
+ const pass=out.filter(x=>x.ok===true).length,fail=out.filter(x=>x.ok===false).length,skip=out.filter(x=>x.ok===null).length;
+ $("#selftest").innerHTML=out.map(x=>(x.ok===null?"SKIP":x.ok?"PASS":"FAIL")+" - "+esc(x.name)+(x.detail?" <span class='muted'>("+esc(x.detail)+")</span>":"")).join("<br>")
+ +"<br><b>"+pass+" passed, "+fail+" failed"+(skip?", "+skip+" skipped":"")+"</b> - "+new Date().toLocaleTimeString();
+ log("self-test: "+pass+" pass / "+fail+" fail");
+};
+
+/* ---------- shell ---------- */
+const tabs=["Race","Top 10","Whales","Pools","Log","Settings"];
+let cur="Race";
+function render(){
+ $("#bnav").innerHTML=tabs.map(t=>'<button class="'+(t===cur?"on":"")+'" onclick="go(\''+t+'\')">'+t+'</button>').join("");
+ $("#view").innerHTML=VIEWS[cur]();
+}
+window.go=t=>{cur=t;render();};
+let timer=null;
+function arm(){clearInterval(timer);timer=setInterval(refreshCycle,Math.max(30,S.settings.refreshSec)*1000);}
+render();
+refreshCycle();
+arm();
+setInterval(()=>{if(cur==="Race")render();},15000);
+</script>
+</body>
+</html>
