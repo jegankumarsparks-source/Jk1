@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAMU LEDGER v1 | Statement of Speculation</title>
+<style>
+:root{
+ --paper:#f6f1e3; --sheet:#fffdf4; --ink:#211d14; --mut:#7a7261; --rule:#ddd5c0;
+ --dr:#b03030; --cr:#2e7d4f; --navy:#1f3a5f; --gold:#a5802e;
+ --serif:Georgia,'Times New Roman',serif;
+ --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:14px;min-height:100vh;
+ background-image:repeating-linear-gradient(0deg,transparent,transparent 27px,rgba(31,58,95,.045) 28px)}
+a{color:var(--navy)}
+#top{padding:14px 18px 10px;border-bottom:3px double var(--ink);background:var(--sheet);position:sticky;top:0;z-index:10}
+.masthead{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:6px 16px;max-width:1060px;margin:0 auto}
+.firm{font-size:21px;font-weight:700;letter-spacing:3px}
+.firm small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:2.5px;color:var(--mut);font-weight:400}
+.stmtno{font-family:var(--mono);font-size:10.5px;color:var(--mut);text-align:right;line-height:1.6}
+.stamp{position:absolute;right:14px;top:56px;transform:rotate(-8deg);border:2.5px solid var(--dr);color:var(--dr);
+ font-family:var(--mono);font-weight:700;font-size:10px;letter-spacing:2px;padding:4px 10px;border-radius:4px;opacity:.8;pointer-events:none}
+.kpis{display:flex;gap:8px 22px;flex-wrap:wrap;max-width:1060px;margin:10px auto 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.kpis b{color:var(--ink);font-size:12.5px}
+#main{max-width:1060px;margin:0 auto;padding:16px 16px 46px;position:relative}
+.sec{margin-bottom:20px}
+.sec h2{font-family:var(--mono);font-size:10.5px;letter-spacing:3px;color:var(--navy);text-transform:uppercase;
+ border-bottom:1.5px solid var(--ink);padding-bottom:3px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px}
+th{font-size:9.5px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;text-align:left;
+ border-bottom:1px solid var(--ink);padding:4px 8px;font-weight:400}
+td{padding:5px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr.clickrow{cursor:pointer}
+tr.clickrow:hover td{background:#f3ecd9}
+.num{text-align:right}
+.dr{color:var(--dr)}
+.cr{color:var(--cr)}
+.ledgerwrap{overflow-x:auto;background:var(--sheet);border:1px solid var(--rule);border-radius:3px;
+ box-shadow:2px 2px 0 rgba(31,58,95,.12)}
+.slotreg{background:var(--sheet);border:1px solid var(--rule);border-radius:3px;overflow-x:auto;box-shadow:2px 2px 0 rgba(31,58,95,.12)}
+.badge{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:1px 6px;border-radius:3px;border:1px solid var(--mut);color:var(--mut)}
+.badge.whale{border-color:var(--navy);color:var(--navy)}
+.badge.must{border-color:var(--gold);color:var(--gold)}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:11px 13px;box-shadow:2px 2px 0 rgba(31,58,95,.12)}
+.panel h3{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;margin-bottom:8px}
+.hbar{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-family:var(--mono);font-size:10.5px}
+.hbar .lab{width:78px;color:var(--mut);text-align:right;flex:none}
+.hbar .tr{flex:1;height:13px;background:#efe8d4;border:1px solid var(--rule);border-radius:2px;overflow:hidden}
+.hbar .fl{height:100%;background:repeating-linear-gradient(45deg,var(--navy),var(--navy) 4px,#2c4d76 4px,#2c4d76 8px)}
+.hbar .fl.rg{background:repeating-linear-gradient(45deg,var(--dr),var(--dr) 4px,#c45454 4px,#c45454 8px)}
+.hbar .fl.ex{background:repeating-linear-gradient(45deg,var(--cr),var(--cr) 4px,#4a9a6f 4px,#4a9a6f 8px)}
+.hbar .val{width:64px;font-size:10px;color:var(--ink)}
+.empty{color:var(--mut);font-style:italic;font-size:12px;padding:4px 0}
+.jline{font-family:var(--mono);font-size:10.5px;padding:3.5px 8px;border-bottom:1px dotted var(--rule);color:var(--mut)}
+.jline b{color:var(--ink);font-weight:400}
+.jline .t{color:var(--gold);margin-right:8px}
+#sheet{display:none;position:fixed;inset:0;background:rgba(33,29,20,.5);z-index:50}
+#sheet.open{display:block}
+.card{position:absolute;top:5vh;left:50%;transform:translateX(-50%);width:min(560px,94vw);max-height:88vh;overflow:auto;
+ background:var(--sheet);border:1px solid var(--ink);border-radius:4px;padding:16px;box-shadow:6px 6px 0 rgba(31,58,95,.25)}
+.card h3{font-family:var(--serif);font-size:19px;letter-spacing:1px;margin-bottom:2px}
+.card .mintline{font-family:var(--mono);font-size:10px;color:var(--mut);margin-bottom:10px}
+.card h4{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--navy);text-transform:uppercase;
+ border-bottom:1px solid var(--ink);margin:12px 0 5px;padding-bottom:2px}
+.kv{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;padding:3.5px 2px;border-bottom:1px dotted var(--rule)}
+.kv .k{color:var(--mut)}
+.xbtn{float:right;font-family:var(--mono);font-size:11px;border:1px solid var(--ink);background:none;padding:2px 9px;cursor:pointer;border-radius:3px}
+.scanlink{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:1px;border:1.5px solid var(--navy);color:var(--navy);
+ padding:3px 12px;border-radius:3px;text-decoration:none;margin-right:6px;margin-bottom:8px}
+.scanlink.gm{border-color:var(--gold);color:var(--gold)}
+.foot{max-width:1060px;margin:0 auto;padding:0 16px 24px;font-family:var(--mono);font-size:9.5px;color:var(--mut);text-align:center;letter-spacing:1px}
+@media(max-width:760px){
+ #top{padding:10px 10px 8px}
+ .firm{font-size:16px}
+ .stmtno{font-size:9px}
+ .stamp{top:auto;bottom:8px;right:10px;font-size:8px;padding:2px 7px}
+ #main{padding:12px 8px 36px}
+ .grid3{grid-template-columns:1fr}
+ th,td{padding:4px 5px;font-size:10.5px}
+ .card{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:86vh;border-radius:12px 12px 0 0}
+ .hideM{display:none}
+}
+#stout{display:none}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="main"></div>
+<div id="sheet"><div class="card" id="sheetcard"></div></div>
+<div id="stout"></div>
+<script>
+'use strict';
+/* RAMU LEDGER v1 (app sequence v028) - bank-statement whale-shadow paper trader.
+   Paper only. No real money, no keys, no signing.
+   Boss's rules: $100 portfolio ($110 held: 10x$10 + $0.70 fee allowance, $0.35/side),
+   5-10 compulsory slots within 5 min of first scan, follow whale wallets, exit only
+   when the whale exits IN PROFIT (hold at loss) or 1.5x TP, rug guard.
+   New knowledge this build: double-entry style passbook ledger with running balance,
+   MFE/MAE excursion tracking per position, whale hold-time histogram, rug-flag
+   frequency board.
+   Standing requirements: mobile compact layout, DEX+GM scanner links per coin,
+   full coin detail sheet on tap. */
+const $=id=>document.querySelector('#'+id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BET=10,FEE=0.35,MAXS=10,MINS=5,TPM=1.5,WINDOW_MS=5*60000;
+const LSK='ramu_ledger_1';
+
+/* ---------- store + state ---------- */
+const disk={
+ get(k,d){try{const v=localStorage.getItem(LSK+':'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ put(k,v){try{localStorage.setItem(LSK+':'+k,JSON.stringify(v))}catch(e){}}
+};
+const G={
+ coins:new Map(),
+ swaps:[],
+ cfg:Object.assign({minLiq:8000,whaleUsd:250,maxAgeH:48,refresh:45},disk.get('cfg',{})),
+ book:disk.get('book',{cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[]}),
+ lastScan:0
+};
+if(!Array.isArray(G.book.ledger))G.book.ledger=[];
+if(!G.book.ledger.length){
+ G.book.ledger.unshift({t:G.book.t0,ref:'OPENING BALANCE — capital lodged',dr:0,cr:110,bal:110});
+}
+
+/* ---------- format ---------- */
+function usd(n){n=+n;if(!isFinite(n))return '--';const a=Math.abs(n);
+ if(a>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(n/1e6).toFixed(2)+'M';
+ if(a>=1e3)return '$'+(n/1e3).toFixed(1)+'K';return '$'+n.toFixed(a<1?4:2)}
+function prc(n){n=+n;if(!isFinite(n)||n<=0)return '--';if(n>=1)return '$'+n.toFixed(4);
+ return '$'+n.toFixed(Math.min(10,Math.max(4,Math.ceil(-Math.log10(n))+4)))}
+function pc(n){n=+n;if(!isFinite(n))return '--';return (n>=0?'+':'')+n.toFixed(1)+'%'}
+function money(n,cls){n=+n;if(!isFinite(n))return '--';
+ return '<span class="'+(cls||(n<0?'dr':'cr'))+'">'+(n<0?'\u2212':'')+'$'+Math.abs(n).toFixed(2)+'</span>'}
+function ago(t){const s=Math.max(0,(Date.now()-t)/1000);
+ if(s<60)return Math.floor(s)+'s';if(s<3600)return Math.floor(s/60)+'m';
+ if(s<86400)return (s/3600).toFixed(1)+'h';return (s/86400).toFixed(1)+'d'}
+function wsh(w){return w?w.slice(0,4)+'..'+w.slice(-4):'--'}
+function hhmm(t){return new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+function dmy(t){const d=new Date(t);return d.toLocaleDateString([], {day:'2-digit',month:'short'})+' '+hhmm(t)}
+
+/* ---------- data ---------- */
+async function jget(url,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||12000);
+ try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+ finally{clearTimeout(to)}}
+async function jrpc(body,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||15000);
+ try{const r=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+  if(!r.ok)throw new Error('rpc '+r.status);return await r.json()}finally{clearTimeout(to)}}
+function poolMap(pl){
+ const a=pl.attributes||{},rel=pl.relationships||{};
+ return {mint:(((rel.base_token||{}).data||{}).id||'').replace('solana_',''),
+  sym:((a.name||'').split(' / ')[0]||'?').slice(0,14),
+  price:+a.base_token_price_usd||0,liq:+a.reserve_in_usd||0,
+  vol:+(a.volume_usd&&a.volume_usd.h24)||0,
+  h1:+((a.price_change_percentage||{}).h1)||0,
+  h24:+((a.price_change_percentage||{}).h24)||0,
+  ageH:(Date.now()-Date.parse(a.pool_created_at||0))/3600000,
+  pair:(pl.id||'').replace('solana_','')};
+}
+async function syncPools(){
+ let n=0;
+ for(const u of ['https://api.geckoterminal.com/api/v2/networks/solana/trending_pools',
+  'https://api.geckoterminal.com/api/v2/networks/solana/pools?page=1&sort=h24_volume_usd_desc',
+  'https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1']){
+  try{const j=await jget(u,10000);
+   (j.data||[]).forEach(pl=>{const c=poolMap(pl);
+    if(!c.mint||!c.price)return;
+    const old=G.coins.get(c.mint);
+    if(!old||c.vol>(old.vol||0)||!old.pair)G.coins.set(c.mint,Object.assign({},old,c));n++})}
+  catch(e){note('sys','pool source offline: '+u.split('/').pop())}
+ }
+ return n;
+}
+function swapFromTx(tx,mint,price){
+ const r=tx&&tx.result;if(!r||!r.meta||r.meta.err)return null;
+ let d=0,owner='';
+ const fold=(list,s)=>{(list||[]).forEach(b=>{if(b.mint!==mint)return;
+  owner=b.owner||owner;d+=s*((b.uiTokenAmount&&b.uiTokenAmount.uiAmount)||0)})};
+ fold(r.meta.postTokenBalances,1);fold(r.meta.preTokenBalances,-1);
+ if(!owner||Math.abs(d)<=0)return null;
+ return {w:owner,buy:d>0,usd:Math.abs(d)*price,t:(r.blockTime||0)*1000,sig:r.transaction.signatures[0]};
+}
+async function syncSwaps(c){
+ if(!c.pair||!c.price)return 0;
+ let n=0;
+ try{
+  const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[c.pair,{limit:40}]});
+  const sigs=((sg&&sg.result)||[]).filter(s=>!s.err).slice(0,14).map(s=>s.signature);
+  const rs=await Promise.all(sigs.map(s=>jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',
+   params:[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]}).catch(()=>null)));
+  rs.forEach(r=>{const x=swapFromTx(r,c.mint,c.price);
+   if(x&&x.usd>=1&&!G.swaps.some(y=>y.sig===x.sig)){G.swaps.push(Object.assign({mint:c.mint,sym:c.sym},x));n++}});
+ }catch(e){}
+ return n;
+}
+
+/* ---------- engine (boss's rules, fourth fresh implementation) ---------- */
+function note(kind,msg){G.book.log.unshift({t:Date.now(),kind,msg});if(G.book.log.length>150)G.book.log.length=150}
+function postLedger(ref,dr,cr){
+ G.book.ledger.unshift({t:Date.now(),ref:ref,dr:dr||0,cr:cr||0,bal:G.book.cash});
+ if(G.book.ledger.length>300)G.book.ledger.length=300;
+}
+function stakeIn(){return BET+FEE}
+function grossNow(pos,price){return BET*(price/pos.entry)}
+function netNow(pos,price){return grossNow(pos,price)-FEE}
+function pnlNow(pos,price){return netNow(pos,price)-stakeIn()}
+function tpHit(pos,price){return price>=pos.entry*TPM}
+function rugHits(c){
+ const out=[];
+ if((c.liq||0)<G.cfg.minLiq)out.push('thin liquidity');
+ if((c.ageH||0)>G.cfg.maxAgeH)out.push('aged pool');
+ if((c.h1||0)<=-55)out.push('1h crash');
+ return out;
+}
+function whaleBuyVol(mint,winMin){
+ const t0=Date.now()-winMin*60000,ws=new Set();let usd=0;
+ G.swaps.forEach(s=>{if(s.mint===mint&&s.buy&&s.usd>=G.cfg.whaleUsd&&s.t>=t0){usd+=s.usd;ws.add(s.w)}});
+ return {n:ws.size,usd,wallets:[...ws]};
+}
+function whaleBailed(mint,w,since){
+ return G.swaps.some(s=>s.mint===mint&&s.w===w&&!s.buy&&s.t>=since);
+}
+/* exit order: rug > 1.5x TP > whale-exit-in-profit; whale at a loss never drags us out */
+function exitWhy(pos,price){
+ if(price<=pos.entry*0.45)return 'rug guard: price collapse';
+ const c=G.coins.get(pos.mint);
+ if(c&&(c.liq||0)<G.cfg.minLiq/2)return 'rug guard: liquidity drain';
+ if(tpHit(pos,price))return 'take profit 1.5x';
+ if(pos.whale&&whaleBailed(pos.mint,pos.whale,pos.t)){
+  if(pnlNow(pos,price)>0)return 'whale exit (profit follow)';
+  return null;
+ }
+ return null;
+}
+function entryPlan(){
+ const held=new Set(G.book.pos.map(p=>p.mint));
+ const room=MAXS-G.book.pos.length;
+ const owed=Math.max(0,MINS-G.book.pos.length);
+ if(!room||(!owed&&Date.now()-G.book.t0>=WINDOW_MS))return [];
+ const inWin=Date.now()-G.book.t0<WINDOW_MS;
+ const out=[];
+ const cands=[...G.coins.values()]
+  .filter(c=>!held.has(c.mint)&&c.price>0&&!rugHits(c).length)
+  .map(c=>({c,wh:whaleBuyVol(c.mint,20)}))
+  .sort((a,b)=>(b.wh.usd-a.wh.usd)||(b.c.vol-a.c.vol));
+ for(const x of cands){
+  if(out.length>=room||G.book.cash-stakeIn()-out.length*stakeIn()<0)break;
+  const compulsory=out.length<owed&&inWin,backed=x.wh.n>0;
+  if(compulsory||backed)out.push({coin:x.c,whale:x.wh.wallets[0]||null,why:backed?'whale buy '+usd(x.wh.usd):'compulsory fill'});
+ }
+ return out;
+}
+function equityNow(){let v=G.book.cash;
+ G.book.pos.forEach(p=>{const c=G.coins.get(p.mint);v+=grossNow(p,c?c.price:p.entry)});return v}
+function openSlot(coin,whale,why){
+ if(G.book.pos.length>=MAXS||G.book.cash<stakeIn())return false;
+ const c=G.coins.get(coin.mint);if(!c)return false;
+ G.book.cash-=stakeIn();G.book.fees+=FEE;
+ G.book.pos.push({mint:coin.mint,sym:coin.sym,entry:c.price,last:c.price,t:Date.now(),whale:whale||null,why:why||'',mfe:pnl0(),mae:pnl0()});
+ postLedger('ENTRY '+coin.sym+' — stake '+usd(BET)+' + fee',stakeIn(),0);
+ note('buy','OPEN '+coin.sym+' $'+BET+' @ '+prc(c.price)+(whale?' [shadow '+wsh(whale)+']':'')+' :: '+why);
+ return true;
+}
+function pnl0(){return -(FEE+FEE)}
+function closeSlot(i,reason){
+ const B=G.book,p=B.pos[i];if(!p)return false;
+ const c=G.coins.get(p.mint),price=c?c.price:p.last||p.entry;
+ const pnl=pnlNow(p,price),proceeds=netNow(p,price);
+ B.cash+=proceeds;B.fees+=FEE;
+ B.closed.unshift({sym:p.sym,mint:p.mint,entry:p.entry,exit:price,pnl,reason,t:Date.now(),whale:p.whale,
+  mfe:(p.mfe==null?pnl:p.mfe),mae:(p.mae==null?pnl:p.mae)});
+ postLedger('EXIT '+p.sym+' — '+reason,0,proceeds);
+ B.pos.splice(i,1);
+ note(pnl>=0?'buy':'sell','CLOSE '+p.sym+' :: '+reason+' :: '+(pnl>=0?'+':'')+'$'+pnl.toFixed(2));
+ return true;
+}
+/* per-coin session stats across closed + open */
+function coinStats(){
+ const m={};
+ G.book.closed.forEach(x=>{const o=m[x.sym]=m[x.sym]||{sym:x.sym,mint:x.mint,n:0,wins:0,pnl:0,open:0};
+  o.n++;if(x.pnl>0)o.wins++;o.pnl+=x.pnl});
+ G.book.pos.forEach(p=>{const o=m[p.sym]=m[p.sym]||{sym:p.sym,mint:p.mint,n:0,wins:0,pnl:0,open:0};o.open++});
+ return Object.values(m).sort((a,b)=>b.pnl-a.pnl);
+}
+function exitMix(){
+ const H=G.book.closed;
+ const mix={'1.5x TP':0,'whale follow':0,'rug guard':0,'manual':0};
+ H.forEach(x=>{
+  if(x.reason.indexOf('1.5x')>=0)mix['1.5x TP']++;
+  else if(x.reason.indexOf('whale')>=0)mix['whale follow']++;
+  else if(x.reason.indexOf('rug')>=0)mix['rug guard']++;
+  else mix['manual']++});
+ return mix;
+}
+/* NEW: whale hold-time histogram — pair each wallet's buy with its next sell of the same mint */
+function whaleHoldHist(){
+ const buckets=[{lab:'< 5 min',max:5,n:0},{lab:'5\u201330 min',max:30,n:0},{lab:'30\u2013120 min',max:120,n:0},{lab:'> 2 h',max:Infinity,n:0}];
+ const byKey={};
+ G.swaps.slice().sort((a,b)=>a.t-b.t).forEach(s=>{
+  const k=s.mint+'|'+s.w;
+  if(s.buy){(byKey[k]=byKey[k]||[]).push(s.t)}
+  else{const q=byKey[k];if(q&&q.length){const hold=(s.t-q.shift())/60000;
+   const b=buckets.find(b=>hold<b.max);if(b)b.n++}}
+ });
+ return buckets;
+}
+/* NEW: rug-flag frequency across every coin we track */
+function rugFlagFreq(){
+ const f={};
+ G.coins.forEach(c=>{rugHits(c).forEach(h=>{f[h]=(f[h]||0)+1})});
+ return Object.keys(f).map(k=>({flag:k,n:f[k]})).sort((a,b)=>b.n-a.n);
+}
+/* NEW: excursion desk — how far past the close price did open positions run (MFE) and dip (MAE) */
+function excursionDesk(){
+ const cl=G.book.closed.filter(x=>typeof x.mfe==='number');
+ const leftOn=cl.reduce((a,x)=>a+Math.max(0,x.mfe-x.pnl),0);
+ const avgMfe=cl.length?cl.reduce((a,x)=>a+x.mfe,0)/cl.length:0;
+ const open=G.book.pos.map(p=>({sym:p.sym,mfe:p.mfe==null?pnlNow(p,p.last||p.entry):p.mfe,mae:p.mae==null?pnlNow(p,p.last||p.entry):p.mae}));
+ return {closedN:cl.length,leftOn,avgMfe,open};
+}
+function engineStep(){
+ const B=G.book;
+ for(let i=B.pos.length-1;i>=0;i--){
+  const p=B.pos[i],c=G.coins.get(p.mint);if(!c)continue;
+  p.last=c.price;
+  const pnl=pnlNow(p,c.price);
+  if(p.mfe==null||pnl>p.mfe)p.mfe=pnl;
+  if(p.mae==null||pnl<p.mae)p.mae=pnl;
+  const why=exitWhy(p,c.price);
+  if(why)closeSlot(i,why);
+ }
+ entryPlan().forEach(o=>openSlot(o.coin,o.whale,o.why));
+ const pt=B.curve[B.curve.length-1];
+ if(!pt||Date.now()-pt.t>60000){B.curve.push({t:Date.now(),v:equityNow()});if(B.curve.length>240)B.curve.shift()}
+ B.slotUse.push({t:Date.now(),n:B.pos.length});if(B.slotUse.length>240)B.slotUse.shift();
+ disk.put('book',B);
+}
+async function scan(){
+ G.book.scans++;
+ const pools=await syncPools();
+ const tops=[...G.coins.values()].sort((a,b)=>b.vol-a.vol).slice(0,5);
+ for(const c of tops)await syncSwaps(c);
+ if(G.swaps.length>600)G.swaps=G.swaps.slice(-600);
+ G.lastScan=Date.now();
+ engineStep();
+ note('sys','scan#'+G.book.scans+' :: '+pools+' pools :: slots '+G.book.pos.length+'/'+MAXS+' :: eq $'+equityNow().toFixed(2));
+ paint();
+}
+
+/* ---------- scanner links + coin sheet (standing requirements) ---------- */
+function dexURL(c){return 'https://dexscreener.com/solana/'+(c.pair||c.mint)}
+function gmURL(c){return 'https://gmgn.ai/sol/token/'+c.mint}
+function scanBtns(c){return '<a class="scanlink" href="'+dexURL(c)+'" target="_blank" rel="noopener">DEX</a>'
+ +'<a class="scanlink gm" href="'+gmURL(c)+'" target="_blank" rel="noopener">GM</a>'}
+function coinSheet(mint){
+ const c=G.coins.get(mint);if(!c)return '<div class="empty">coin not loaded yet.</div>';
+ const pos=G.book.pos.find(p=>p.mint===mint);
+ const cs=coinStats().find(x=>x.mint===mint);
+ const rugs=rugHits(c);
+ const wh=whaleBuyVol(mint,20);
+ let h='<button class="xbtn" id="sheetx">close</button><h3>'+esc(c.sym)+'</h3>'
+  +'<div class="mintline">'+esc(c.mint.slice(0,6))+'..'+esc(c.mint.slice(-4))+'</div>'
+  +scanBtns(c)
+  +'<div class="kv"><span class="k">price</span><span>'+prc(c.price)+'</span></div>'
+  +'<div class="kv"><span class="k">1h</span><span class="'+(c.h1>=0?'cr':'dr')+'">'+pc(c.h1)+'</span></div>'
+  +'<div class="kv"><span class="k">24h</span><span class="'+(c.h24>=0?'cr':'dr')+'">'+pc(c.h24)+'</span></div>'
+  +'<div class="kv"><span class="k">liquidity</span><span>'+usd(c.liq)+'</span></div>'
+  +'<div class="kv"><span class="k">24h volume</span><span>'+usd(c.vol)+'</span></div>'
+  +'<div class="kv"><span class="k">pool age</span><span>'+c.ageH.toFixed(1)+'h</span></div>'
+  +'<div class="kv"><span class="k">whale buys 20m</span><span>'+(wh.n?wh.n+' wallets / '+usd(wh.usd):'none')+'</span></div>'
+  +'<div class="kv"><span class="k">rug check</span><span class="'+(rugs.length?'dr':'cr')+'">'+(rugs.length?esc(rugs.join(', ')):'clear')+'</span></div>';
+ if(cs){h+='<h4>session stats</h4>'
+  +'<div class="kv"><span class="k">closed trades</span><span>'+cs.n+'</span></div>'
+  +'<div class="kv"><span class="k">wins</span><span>'+cs.wins+'</span></div>'
+  +'<div class="kv"><span class="k">net P&L</span><span>'+money(cs.pnl)+'</span></div>'
+  +'<div class="kv"><span class="k">open now</span><span>'+cs.open+'</span></div>'}
+ if(pos){const pnl=pnlNow(pos,c.price);
+  h+='<h4>open position</h4>'
+  +'<div class="kv"><span class="k">entry</span><span>'+prc(pos.entry)+'</span></div>'
+  +'<div class="kv"><span class="k">mark</span><span>'+prc(c.price)+'</span></div>'
+  +'<div class="kv"><span class="k">net P&L</span><span>'+money(pnl)+'</span></div>'
+  +'<div class="kv"><span class="k">MFE (best)</span><span class="cr">'+money(pos.mfe==null?pnl:pos.mfe,'cr')+'</span></div>'
+  +'<div class="kv"><span class="k">MAE (worst)</span><span class="dr">'+money(pos.mae==null?pnl:pos.mae,'dr')+'</span></div>'
+  +'<div class="kv"><span class="k">shadowing</span><span>'+(pos.whale?esc(wsh(pos.whale)):'none (compulsory)')+'</span></div>'
+  +'<div class="kv"><span class="k">opened</span><span>'+ago(pos.t)+' ago</span></div>'}
+ const sw=G.swaps.filter(s=>s.mint===mint).slice(-5).reverse();
+ h+='<h4>recent pair swaps</h4>';
+ if(!sw.length)h+='<div class="empty">no swaps pulled yet.</div>';
+ sw.forEach(s=>{h+='<div class="kv"><span class="k">'+esc(wsh(s.w))+' '+(s.buy?'bought':'sold')+'</span><span>'+usd(s.usd)+' · '+ago(s.t)+'</span></div>'});
+ return h;
+}
+function openSheet(mint){$('sheetcard').innerHTML=coinSheet(mint);$('sheet').classList.add('open');
+ const x=$('sheetx');if(x)x.onclick=closeSheet}
+function closeSheet(){$('sheet').classList.remove('open')}
+function wireSheet(){
+ document.querySelectorAll('[data-coin]').forEach(b=>{b.onclick=ev=>{
+  if(ev&&ev.target&&ev.target.closest&&ev.target.closest('a'))return;
+  openSheet(b.getAttribute('data-coin'))}});
+ const sh=$('sheet');if(sh)sh.onclick=e=>{if(e.target===sh)closeSheet()};
+}
+
+/* ---------- paint ---------- */
+function topbar(){
+ const eq=equityNow(),net=eq-110,B=G.book;
+ $('top').innerHTML='<div class="masthead"><div class="firm">RAMU &amp; CO.<small>WHALE-SHADOW PAPER TRADING · NEW FAMILY</small></div>'
+ +'<div class="stmtno">STATEMENT OF SPECULATION<br>No. 028 · opened '+dmy(B.t0)+'<br>account: BOT A (RAMU)</div></div>'
+ +'<div class="stamp">PAPER TRADE<br>NO REAL FUNDS</div>'
+ +'<div class="kpis"><span>LEDGER BAL <b>$'+B.cash.toFixed(2)+'</b></span>'
+ +'<span>EQUITY <b>$'+eq.toFixed(2)+'</b></span>'
+ +'<span>NET <b class="'+(net>=0?'cr':'dr')+'">'+(net>=0?'+':'\u2212')+'$'+Math.abs(net).toFixed(2)+'</b></span>'
+ +'<span>SLOTS <b>'+B.pos.length+'/'+MAXS+'</b></span>'
+ +'<span>FEES PAID <b>$'+B.fees.toFixed(2)+'</b></span>'
+ +'<span>SCANS <b>'+B.scans+'</b></span></div>';
+}
+function slotRegister(){
+ const B=G.book;
+ let h='<table><thead><tr><th>#</th><th>coin</th><th class="num">entry</th><th class="num hideM">mark</th><th class="num">net P&amp;L</th><th class="num hideM">MFE</th><th class="num hideM">MAE</th><th class="hideM">basis</th><th class="num hideM">age</th></tr></thead><tbody>';
+ for(let i=0;i<MAXS;i++){
+  const p=B.pos[i];
+  if(!p){h+='<tr><td>'+(i+1)+'</td><td colspan="8" class="empty">— vacant —</td></tr>';continue}
+  const c=G.coins.get(p.mint),mark=c?c.price:p.last||p.entry,pnl=pnlNow(p,mark);
+  h+='<tr class="clickrow" data-coin="'+esc(p.mint)+'"><td>'+(i+1)+'</td>'
+   +'<td><b>'+esc(p.sym)+'</b></td><td class="num">'+prc(p.entry)+'</td>'
+   +'<td class="num hideM">'+prc(mark)+'</td>'
+   +'<td class="num">'+money(pnl)+'</td>'
+   +'<td class="num hideM cr">'+(p.mfe==null?'--':money(p.mfe,'cr'))+'</td>'
+   +'<td class="num hideM dr">'+(p.mae==null?'--':money(p.mae,'dr'))+'</td>'
+   +'<td class="hideM">'+(p.whale?'<span class="badge whale">WHALE '+esc(wsh(p.whale))+'</span>':'<span class="badge must">COMPULSORY</span>')+'</td>'
+   +'<td class="num hideM">'+ago(p.t)+'</td></tr>';
+ }
+ return h+'</tbody></table>';
+}
+function ledgerTable(){
+ const L=G.book.ledger.slice(0,40);
+ let h='<table><thead><tr><th>date</th><th>particulars</th><th class="num">debit</th><th class="num">credit</th><th class="num">balance</th></tr></thead><tbody>';
+ if(!L.length)h+='<tr><td colspan="5" class="empty">no postings yet.</td></tr>';
+ L.forEach(e=>{
+  h+='<tr><td>'+dmy(e.t)+'</td><td>'+esc(e.ref)+'</td>'
+   +'<td class="num dr">'+(e.dr?'$'+e.dr.toFixed(2):'')+'</td>'
+   +'<td class="num cr">'+(e.cr?'$'+e.cr.toFixed(2):'')+'</td>'
+   +'<td class="num">$'+(+e.bal).toFixed(2)+'</td></tr>';
+ });
+ return h+'</tbody></table>';
+}
+function histPanel(){
+ const bk=whaleHoldHist(),mx=Math.max(1,...bk.map(b=>b.n));
+ let h='<div class="panel"><h3>Whale hold-time histogram</h3>';
+ bk.forEach(b=>{h+='<div class="hbar"><span class="lab">'+b.lab+'</span><span class="tr"><span class="fl" style="width:'+(b.n/mx*100).toFixed(0)+'%"></span></span><span class="val">'+b.n+' exits</span></div>'});
+ if(!bk.some(b=>b.n))h+='<div class="empty">no completed whale round-trips observed yet.</div>';
+ return h+'</div>';
+}
+function rugPanel(){
+ const f=rugFlagFreq(),mx=Math.max(1,...f.map(x=>x.n));
+ let h='<div class="panel"><h3>Rug-flag frequency board</h3>';
+ if(!f.length)h+='<div class="empty">no flags on tracked pools right now.</div>';
+ f.forEach(x=>{h+='<div class="hbar"><span class="lab">'+esc(x.flag)+'</span><span class="tr"><span class="fl rg" style="width:'+(x.n/mx*100).toFixed(0)+'%"></span></span><span class="val">'+x.n+' pools</span></div>'});
+ return h+'</div>';
+}
+function excursionPanel(){
+ const e=excursionDesk();
+ let h='<div class="panel"><h3>Excursion desk (MFE / MAE)</h3>'
+  +'<div class="kv"><span class="k">closed with excursion data</span><span>'+e.closedN+'</span></div>'
+  +'<div class="kv"><span class="k">avg best-run (MFE)</span><span>'+money(e.avgMfe)+'</span></div>'
+  +'<div class="kv"><span class="k">paper left on table</span><span class="dr">'+money(-e.leftOn,'dr')+'</span></div>';
+ if(!e.open.length)h+='<div class="empty">no open positions.</div>';
+ e.open.forEach(o=>{h+='<div class="kv"><span class="k">'+esc(o.sym)+'</span><span>MFE '+money(o.mfe,'cr')+' / MAE '+money(o.mae,'dr')+'</span></div>'});
+ return h+'</div>';
+}
+function tapePanel(){
+ let h='<div class="panel"><h3>Journal</h3>';
+ const L=G.book.log.slice(0,9);
+ if(!L.length)h+='<div class="empty">awaiting first scan.</div>';
+ L.forEach(l=>{h+='<div class="jline"><span class="t">'+hhmm(l.t)+'</span><b>'+esc(l.msg)+'</b></div>'});
+ return h+'</div>';
+}
+function paint(){
+ topbar();
+ const m=$('main');
+ m.innerHTML='<div class="sec"><h2>Slot register — ten trading slots, five compulsory</h2><div class="slotreg">'+slotRegister()+'</div></div>'
+ +'<div class="sec"><h2>Passbook — every cash movement, running balance</h2><div class="ledgerwrap">'+ledgerTable()+'</div></div>'
+ +'<div class="sec grid3">'+excursionPanel()+histPanel()+rugPanel()+'</div>'
+ +'<div class="sec">'+tapePanel()+'</div>'
+ +'<div class="foot">RAMU &amp; CO. · statement 028 · fees $0.35 per side · TP 1.5x · whale-loss never forces exit · audited live every 45s</div>';
+ wireSheet();
+}
+
+/* ---------- self-test ---------- */
+const _T=[];
+function TC(n,f){_T.push([n,f])}
+async function runSelfTest(){
+ let pass=0,out='';
+ for(const [n,f] of _T){
+  let ok=false,msg='';
+  try{const r=await f();ok=r===true;msg=ok?'':String(r)}catch(e){msg=e&&e.message}
+  if(ok)pass++;else out+='<div><span>✖</span> '+esc(n)+(msg?' — '+esc(msg):'')+'</div>';
+ }
+ $('stout').innerHTML='<b>'+pass+'/'+_T.length+' passed</b>'+out;
+ return pass===_T.length;
+}
+function snap(){return {coins:new Map(G.coins),swaps:G.swaps,book:JSON.parse(JSON.stringify(G.book)),cfg:JSON.parse(JSON.stringify(G.cfg))}}
+function rest(k){G.coins=k.coins;G.swaps=k.swaps;G.book=k.book;G.cfg=k.cfg}
+function mkC(o){return Object.assign({mint:'M',sym:'M',price:0.001,liq:50000,vol:100000,h1:5,h24:10,ageH:2,pair:'P'},o||{})}
+
+TC('esc neutralises markup',()=>esc('<i>&"x"</i>')==='&lt;i&gt;&amp;&quot;x&quot;&lt;/i&gt;'||'esc');
+TC('usd formats magnitudes',()=>usd(1.5e9)==='$1.50B'&&usd(2.4e6)==='$2.40M'&&usd(3300)==='$3.3K'&&usd(NaN)==='--'||'usd');
+TC('prc handles dust and junk',()=>prc(0)==='--'&&prc(NaN)==='--'&&prc(2.5)==='$2.5000'||'prc');
+TC('money signs debit red, credit green',()=>{
+ return (money(-3.5).indexOf('dr')>=0&&money(4).indexOf('cr')>=0&&money(-3.5).indexOf('$3.50')>=0)||'money'});
+TC('poolMap parses a geckoterminal pool',()=>{
+ const pl={id:'solana_PP',attributes:{name:'TOK / SOL',base_token_price_usd:'0.002',reserve_in_usd:'30000',volume_usd:{h24:'50000'},price_change_percentage:{h1:'-3'},pool_created_at:new Date(Date.now()-3600000).toISOString()},relationships:{base_token:{data:{id:'solana_MM'}}}};
+ const c=poolMap(pl);
+ return (c.mint==='MM'&&c.sym==='TOK'&&c.price===0.002&&c.h1===-3&&c.pair==='PP')||JSON.stringify(c)});
+TC('swapFromTx reads buy/sell, drops failed',()=>{
+ const buy={result:{blockTime:100,meta:{err:null,preBalances:[],postBalances:[],preTokenBalances:[],postTokenBalances:[{mint:'M',owner:'W',uiTokenAmount:{uiAmount:10}}]},transaction:{signatures:['s1']}}};
+ const bad={result:{meta:{err:{i:1}},transaction:{signatures:['s2']}}};
+ const b=swapFromTx(buy,'M',3);
+ return (b&&b.buy&&b.usd===30&&swapFromTx(bad,'M',1)===null)||'tx'});
+TC('fee math: stake 10.35, 1.5x exit nets +4.30',()=>{
+ const p={entry:0.001};
+ return (stakeIn()===10.35&&Math.abs(grossNow(p,0.0015)-15)<1e-9&&Math.abs(pnlNow(p,0.0015)-4.30)<1e-9)||'fees'});
+TC('tpHit at exactly 1.5x',()=>{const p={entry:0.004};
+ return (!tpHit(p,0.0059999)&&tpHit(p,0.006))||'tp'});
+TC('rugHits flags thin, aged, crashed; passes clean',()=>{
+ return (rugHits(mkC()).length===0&&rugHits(mkC({liq:100}))[0]==='thin liquidity'
+  &&rugHits(mkC({ageH:96}))[0]==='aged pool'&&rugHits(mkC({h1:-60}))[0]==='1h crash')||'rug'});
+TC('whaleBuyVol distinct wallets, full usd',()=>{
+ const k=snap();G.swaps=[
+  {mint:'Z',w:'A',buy:true,usd:400,t:Date.now(),sig:'1'},{mint:'Z',w:'A',buy:true,usd:400,t:Date.now(),sig:'2'},
+  {mint:'Z',w:'B',buy:true,usd:10,t:Date.now(),sig:'3'}];
+ const r=whaleBuyVol('Z',20);rest(k);
+ return (r.n===1&&r.usd===800)||JSON.stringify(r)});
+TC('exitWhy: rug collapse beats TP',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['Z',mkC({mint:'Z',price:0.0004})]]);
+ const r=exitWhy({mint:'Z',entry:0.001,t:Date.now(),whale:null},0.0004);rest(k);
+ return r==='rug guard: price collapse'||String(r)});
+TC('exitWhy: whale profit followed, loss held',()=>{
+ const k=snap();const t=Date.now();
+ G.swaps=[{mint:'Z',w:'W',buy:false,usd:900,t:t-1000,sig:'x'}];
+ G.coins=new Map([['Z',mkC({mint:'Z',price:0.0012})]]);
+ const pos={mint:'Z',entry:0.001,t:t-60000,whale:'W'};
+ const win=exitWhy(pos,0.0012),loss=exitWhy(pos,0.0008);rest(k);
+ return (win==='whale exit (profit follow)'&&loss===null)||(win+'/'+loss)});
+TC('entryPlan: five compulsory inside window, whale extras beyond',()=>{
+ const k=snap();G.coins=new Map();
+ for(let i=0;i<12;i++)G.coins.set('C'+i,mkC({mint:'C'+i,sym:'C'+i}));
+ G.swaps=[];for(let i=0;i<3;i++)G.swaps.push({mint:'C'+i,w:'W'+i,buy:true,usd:4000-i*100,t:Date.now(),sig:'s'+i});
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[]};
+ const plan=entryPlan();rest(k);
+ return (plan.length===5&&plan[0].coin.mint==='C0'&&plan[0].whale==='W0'&&plan[4].why==='compulsory fill')||JSON.stringify(plan.map(p=>p.coin.mint))});
+TC('entryPlan skips held/rugged, stops outside window at minimum',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['G',mkC({mint:'G'})],['R',mkC({mint:'R',liq:0})]]);
+ G.book={cash:110,base:100,pos:[1,2,3,4,5].map(i=>({mint:'P'+i,sym:'P'+i,entry:0.001,t:Date.now()})),closed:[],log:[],ledger:[],curve:[],t0:Date.now()-6*60000,scans:0,fees:0,slotUse:[]};
+ const plan=entryPlan();rest(k);
+ return plan.length===0||('plan '+plan.length)});
+TC('ledger: opening + entry debit + exit credit, running balance',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['X',mkC({mint:'X',price:0.001})]]);
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[]};
+ postLedger('OPENING BALANCE — capital lodged',0,110);
+ openSlot(G.coins.get('X'),null,'test');
+ const e1=G.book.ledger[0];
+ closeSlot(0,'test');
+ const e0=G.book.ledger[0],bals=G.book.ledger.map(e=>e.bal);rest(k);
+ return (G.book&&true)&&e1.dr===10.35&&Math.abs(e1.bal-99.65)<1e-9&&e0.cr>0&&Math.abs(e0.bal-109.30)<1e-9&&bals.length===3||JSON.stringify({e1,e0,bals})});
+TC('open + close round-trips cash minus both fees',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['X',mkC({mint:'X',price:0.001})]]);
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[]};
+ const ok1=openSlot(G.coins.get('X'),null,'test');
+ const c1=G.book.cash;
+ const ok2=closeSlot(0,'test');
+ const c2=G.book.cash,h=G.book.closed[0];rest(k);
+ return (ok1&&ok2&&Math.abs(c1-99.65)<1e-9&&Math.abs(c2-109.30)<1e-9&&Math.abs(h.pnl+0.70)<1e-9)||JSON.stringify({c1,c2,h})});
+TC('equityNow marks slots at last price',()=>{
+ const k=snap();G.coins=new Map([['X',{mint:'X',price:0.003}]]);
+ G.book={cash:6.95,base:100,pos:[{mint:'X',sym:'X',entry:0.001,t:1}],closed:[],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[]};
+ const e=equityNow();rest(k);
+ return Math.abs(e-36.95)<1e-9||String(e)});
+TC('MFE/MAE track best and worst excursion, survive close',()=>{
+ const k=snap();
+ G.coins=new Map([['X',mkC({mint:'X',price:0.001})]]);
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[]};
+ openSlot(G.coins.get('X'),null,'test');
+ G.coins.get('X').price=0.0012;engineStep();   // run-up: MFE should rise
+ G.coins.get('X').price=0.0009;engineStep();   // dip: MAE should fall, MFE kept
+ const p=G.book.pos[0];
+ const mfeUp=p.mfe>-0.70,maeDn=p.mae<=-0.70&&p.mae<p.mfe;
+ const mfeHeld=p.mfe;
+ G.coins.get('X').price=0.0016;engineStep();   // TP exit at 1.5x+
+ const cl=G.book.closed[0];rest(k);
+ return (mfeUp&&maeDn&&cl&&cl.mfe>=mfeHeld&&cl.reason.indexOf('1.5x')>=0)||JSON.stringify({mfeUp,maeDn,cl})});
+TC('whaleHoldHist buckets completed round-trips',()=>{
+ const k=snap();const t=Date.now();
+ G.swaps=[
+  {mint:'Z',w:'A',buy:true,usd:500,t:t-40*60000,sig:'1'},{mint:'Z',w:'A',buy:false,usd:500,t:t-38*60000,sig:'2'},
+  {mint:'Z',w:'B',buy:true,usd:500,t:t-200*60000,sig:'3'},{mint:'Z',w:'B',buy:false,usd:500,t:t-10*60000,sig:'4'},
+  {mint:'Z',w:'C',buy:true,usd:500,t:t-1*60000,sig:'5'}];
+ const bk=whaleHoldHist();rest(k);
+ return (bk[0].n===1&&bk[3].n===1&&bk[1].n===0&&bk.reduce((a,b)=>a+b.n,0)===2)||JSON.stringify(bk)});
+TC('rugFlagFreq counts flags across coins',()=>{
+ const k=snap();
+ G.coins=new Map([['A',mkC({mint:'A',liq:100})],['B',mkC({mint:'B',liq:100,ageH:96})],['C',mkC({mint:'C'})]]);
+ const f=rugFlagFreq();rest(k);
+ const thin=f.find(x=>x.flag==='thin liquidity'),aged=f.find(x=>x.flag==='aged pool');
+ return (thin.n===2&&aged.n===1&&f[0].flag==='thin liquidity')||JSON.stringify(f)});
+TC('excursionDesk totals paper left on table',()=>{
+ const k=snap();
+ G.book={cash:0,base:100,pos:[{mint:'O',sym:'AAA',entry:1,last:1,t:1,mfe:2,mae:-1}],closed:[
+  {sym:'A',mint:'A',pnl:1,reason:'x',t:1,mfe:3,mae:-1},
+  {sym:'B',mint:'B',pnl:-1,reason:'x',t:2,mfe:0.5,mae:-2}],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[]};
+ const e=excursionDesk();rest(k);
+ return (e.closedN===2&&Math.abs(e.leftOn-(2+1.5))<1e-9&&Math.abs(e.avgMfe-1.75)<1e-9&&e.open.length===1&&e.open[0].mfe===2)||JSON.stringify(e)});
+TC('coinStats aggregates closed + open per coin',()=>{
+ const k=snap();
+ G.book={cash:0,base:100,pos:[{mint:'O',sym:'AAA',entry:1,t:1}],closed:[
+  {sym:'AAA',mint:'A',pnl:4,reason:'x',t:1},{sym:'AAA',mint:'A',pnl:-1,reason:'x',t:2},
+  {sym:'BBB',mint:'B',pnl:2,reason:'x',t:3}],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[]};
+ const cs=coinStats();rest(k);
+ const a=cs.find(x=>x.sym==='AAA');
+ return (cs.length===2&&a.n===2&&a.wins===1&&a.pnl===3&&a.open===1)||JSON.stringify(cs)});
+TC('exitMix buckets every close reason',()=>{
+ const k=snap();
+ G.book={cash:0,base:100,pos:[],closed:[
+  {sym:'A',mint:'A',pnl:4,reason:'take profit 1.5x',t:1},
+  {sym:'B',mint:'B',pnl:1,reason:'whale exit (profit follow)',t:2},
+  {sym:'C',mint:'C',pnl:-2,reason:'rug guard: price collapse',t:3},
+  {sym:'D',mint:'D',pnl:0,reason:'manual',t:4}],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[]};
+ const m=exitMix();rest(k);
+ return (m['1.5x TP']===1&&m['whale follow']===1&&m['rug guard']===1&&m['manual']===1)||JSON.stringify(m)});
+TC('scanner links + sheet carry standing requirements incl. excursion',()=>{
+ const k=snap();G.swaps=[{mint:'SH',sym:'SH',w:'W9',buy:true,usd:700,t:Date.now(),sig:'s'}];
+ G.coins=new Map([['SH',mkC({mint:'SH',sym:'SH',pair:'PP9'})]]);
+ G.book.pos=[{mint:'SH',sym:'SH',entry:0.001,t:Date.now(),whale:'W9',mfe:1,mae:-0.5}];
+ const h=coinSheet('SH');rest(k);
+ return (dexURL({mint:'M2'})==='https://dexscreener.com/solana/M2'
+  &&gmURL({mint:'M2'})==='https://gmgn.ai/sol/token/M2'
+  &&h.indexOf('dexscreener.com')>=0&&h.indexOf('gmgn.ai')>=0
+  &&h.indexOf('open position')>=0&&h.indexOf('rug check')>=0
+  &&h.indexOf('MFE')>=0&&h.indexOf('MAE')>=0)||'sheet'});
+TC('sheet degrades on unknown coin',()=>{
+ const k=snap();G.coins=new Map();
+ const h=coinSheet('NOPE');rest(k);
+ return h.indexOf('not loaded')>=0||'grace'});
+TC('mobile css + sheet + ledger styles shipped',()=>{
+ const css=document.querySelector('style').textContent;
+ return (css.indexOf('@media(max-width:760px)')>=0&&css.indexOf('#sheet.open')>=0&&css.indexOf('.ledgerwrap')>=0&&css.indexOf('.stamp')>=0)||'css'});
+
+/* ---------- boot ---------- */
+paint();
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('load',()=>{runSelfTest();scan();setInterval(scan,G.cfg.refresh*1000)});
+}
+</script>
+</body>
+</html>
