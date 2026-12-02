@@ -56,11 +56,39 @@ canvas.chart{width:100%;height:180px;background:var(--panel2);border:1px solid v
 .note{font-size:11.5px;color:var(--dim);margin-top:8px}
 a{color:var(--amber)}
 #stout{display:none}
+
+/* mobile compact layout (boss requirement, every app) */
+@media(max-width:760px){
+ #top{gap:8px;padding:6px 10px}
+ .brand{font-size:11.5px}.brand small{font-size:8.5px}
+ .stat{font-size:10.5px}
+ #wrap{flex-direction:column}
+ #rail{flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--line);padding:4px 6px;position:sticky;top:38px;z-index:4}
+ #rail button{padding:6px 9px;font-size:9.5px;border-left:none;border-bottom:2px solid transparent}
+ #rail button.on{border-bottom-color:var(--amber);background:none}
+ #view{padding:10px 10px;max-width:100%}
+ .panel{padding:10px 10px;margin-bottom:10px;border-radius:8px}
+ table{font-size:11px}
+ th,td{padding:4px 5px}
+ .hideM{display:none}
+ canvas.chart{height:140px}
+ .grid2{grid-template-columns:1fr;gap:10px}
+}
+/* coin detail sheet (boss requirement, every app) */
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:none}
+#sheet.open{display:block}
+.sheetcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:88vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+@media(max-width:760px){.sheetcard{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:82vh;border-radius:14px 14px 0 0}}
+.sheetcard h2{font-size:16px;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.scanlink{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.5px;padding:4px 10px;border-radius:6px;border:1px solid var(--amber2);color:var(--amber);text-decoration:none;margin-right:6px}
+.scanlink:active{opacity:.7}
+.linkbtn{background:none;border:none;color:var(--amber);font-weight:700;font-size:inherit;cursor:pointer;padding:0;text-decoration:underline dotted}
 </style>
 </head>
 <body>
 <div id="top"></div>
 <div id="wrap"><nav id="rail"></nav><main id="view"></main></div>
+<div id="sheet"><div class="sheetcard" id="sheetcard"></div></div>
 <div id="stout"></div>
 <script>
 'use strict';
@@ -267,6 +295,48 @@ async function scan(){
  render();
 }
 
+
+/* ---------- scanner links + coin detail sheet (boss requirements, every app) ---------- */
+function dexUrl(c){return 'https://dexscreener.com/solana/'+(c.pair||c.mint)}
+function gmUrl(c){return 'https://gmgn.ai/sol/token/'+c.mint}
+function scanLinks(c){return '<a class="scanlink" href="'+dexUrl(c)+'" target="_blank" rel="noopener">DEX</a>'
+ +'<a class="scanlink" href="'+gmUrl(c)+'" target="_blank" rel="noopener">GM</a>'}
+function coinSheetHTML(mint){
+ const c=S.coins.get(mint);if(!c)return '<div class="empty">Coin data not loaded yet.</div>';
+ const held=S.desk.pos.find(p=>p.mint===mint);
+ const wh=whaleBuys(mint,20),rf=rugFlags(c);
+ const sw=S.swaps.filter(x=>x.mint===mint).sort((a,b)=>b.t-a.t).slice(0,10);
+ const kv=(k,v)=>'<div class="kv"><span>'+k+'</span><b>'+v+'</b></div>';
+ let h='<h2>'+esc(c.sym)+' <span class="mut" style="font-size:11px;font-family:var(--mono)">'+shortA(c.mint)+'</span></h2>'
+ +'<div style="margin:8px 0 10px">'+scanLinks(c)+'</div>'
+ +kv('price',fmtPrice(c.price))+kv('1h','<span class="'+cls(c.ch1)+'">'+fmtPct(c.ch1)+'</span>')
+ +kv('24h','<span class="'+cls(c.ch24)+'">'+fmtPct(c.ch24)+'</span>')
+ +kv('liquidity',fmtUsd(c.liq))+kv('24h volume',fmtUsd(c.vol))
+ +kv('pool age',c.ageH<48?c.ageH.toFixed(1)+'h':(c.ageH/24).toFixed(1)+'d')
+ +kv('whale buys 20m',wh.n?wh.n+' wallets · '+fmtUsd(wh.usd):'none')
+ +kv('rug check',rf.length?'<span class="dn">'+esc(rf.join(', '))+'</span>':'<span class="up">clear</span>');
+ if(held){const px=c.price,pnl=pnlOf(held,px);
+  h+='<h3 style="margin-top:12px">open position</h3>'
+  +kv('entry',fmtPrice(held.entry))+kv('now',fmtPrice(px))
+  +kv('net P&amp;L','<span class="'+cls(pnl)+'">'+(pnl>=0?'+':'')+'$'+pnl.toFixed(2)+'</span>')
+  +kv('following',held.whale?('🐋 '+shortA(held.whale)):'none (compulsory fill)')
+  +kv('opened',age(held.t)+' ago')}
+ h+='<h3 style="margin-top:12px">recent pair swaps</h3>'
+  +(sw.length?sw.map(x=>'<div class="kv"><span>'+(x.buy?'<span class="up">BUY</span>':'<span class="dn">SELL</span>')+' '+shortA(x.w)+'</span><b>'+fmtUsd(x.usd)+' · '+age(x.t)+' ago</b></div>').join(''):'<div class="empty">No swaps pulled for this pair yet.</div>')
+ +'<div style="margin-top:12px"><button class="btn ghost" id="sheetx">close</button></div>';
+ return h;
+}
+function openCoin(mint){
+ $('sheetcard').innerHTML=coinSheetHTML(mint);
+ $('sheet').classList.add('open');
+ const x=$('sheetx');if(x)x.onclick=closeSheet;
+}
+function closeSheet(){$('sheet').classList.remove('open')}
+function bindSheets(){
+ document.querySelectorAll('[data-coin]').forEach(b=>b.onclick=()=>openCoin(b.dataset.coin));
+ const sh=$('sheet');if(sh)sh.onclick=e=>{if(e.target===sh)closeSheet()};
+}
+
 /* ---------- rendering ---------- */
 function slotsGauge(){
  const n=S.desk.pos.length;let s='<div class="gauge">';
@@ -301,7 +371,8 @@ function viewDesk(){
   const c=S.coins.get(p.mint),px=c?c.price:p.last||p.entry;
   const pnl=pnlOf(p,px),pct=pctOf(p,px);
   const tp=px/p.entry/TP_MULT*100;
-  return '<tr class="live"><td><b>'+esc(p.sym)+'</b><div class="mut" style="font-size:10px">'+esc(p.note||'')+(p.whale?' · 🐋 '+shortA(p.whale):'')+'</div></td>'
+  const cc=c||{mint:p.mint,pair:''};
+  return '<tr class="live"><td><button class="linkbtn" data-coin="'+p.mint+'">'+esc(p.sym)+'</button><div class="mut" style="font-size:10px">'+esc(p.note||'')+(p.whale?' · 🐋 '+shortA(p.whale):'')+'</div><div style="margin-top:2px">'+scanLinks(cc)+'</div></td>'
   +'<td class="num">'+fmtPrice(p.entry)+'</td><td class="num">'+fmtPrice(px)+'</td>'
   +'<td class="num '+cls(pnl)+'">'+(pnl>=0?'+':'')+'$'+pnl.toFixed(2)+'<div class="mut" style="font-size:10px">'+fmtPct(pct)+'</div></td>'
   +'<td class="num mut">'+Math.min(999,Math.round(tp))+'%</td>'
@@ -309,7 +380,7 @@ function viewDesk(){
   +'<td><button class="btn ghost sm" data-close="'+i+'">close</button></td></tr>';
  }).join('');
  if(!rows)rows='<tr><td colspan="7"><div class="empty">No open positions. The desk fills 5-10 slots within 5 minutes of the first scan.</div></td></tr>';
- const hist=S.desk.hist.slice(0,10).map(h=>'<tr><td><b>'+esc(h.sym)+'</b></td><td class="num mut">'+esc(h.why)+'</td><td class="num '+cls(h.pnl)+'">'+(h.pnl>=0?'+':'')+'$'+h.pnl.toFixed(2)+'</td><td class="num mut">'+hhm(h.t)+'</td></tr>').join('');
+ const hist=S.desk.hist.slice(0,10).map(h=>'<tr><td><button class="linkbtn" data-coin="'+([...S.coins.values()].find(y=>y.sym===h.sym)||{mint:''}).mint+'">'+esc(h.sym)+'</button></td><td class="num mut">'+esc(h.why)+'</td><td class="num '+cls(h.pnl)+'">'+(h.pnl>=0?'+':'')+'$'+h.pnl.toFixed(2)+'</td><td class="num mut">'+hhm(h.t)+'</td></tr>').join('');
  return '<div class="panel"><h3>Positions · paper desk</h3>'+slotsGauge()
   +'<table><tr><th>coin</th><th>entry</th><th>now</th><th>net P&amp;L</th><th>of 1.5x</th><th>age</th><th></th></tr>'+rows+'</table></div>'
   +'<div class="grid2"><div class="panel"><h3>Equity (canvas)</h3><canvas id="eqcv" class="chart"></canvas>'
@@ -324,7 +395,7 @@ function viewWallets(){
  const by={};
  S.swaps.forEach(s=>{const o=by[s.w]=by[s.w]||{w:s.w,buys:0,sells:0,usd:0,last:0,coins:new Set()};
   s.buy?o.buys++:o.sells++;o.usd+=s.usd;o.last=Math.max(o.last,s.t);o.coins.add(s.sym)});
- const rows=Object.values(by).sort((a,b)=>b.usd-a.usd).slice(0,25).map(o=>'<tr><td class="num">'+shortA(o.w)+'</td><td class="num up">'+o.buys+'</td><td class="num dn">'+o.sells+'</td><td class="num">'+fmtUsd(o.usd)+'</td><td class="mut">'+[...o.coins].slice(0,4).map(esc).join(', ')+'</td><td class="num mut">'+age(o.last)+' ago</td></tr>').join('');
+ const rows=Object.values(by).sort((a,b)=>b.usd-a.usd).slice(0,25).map(o=>'<tr><td class="num">'+shortA(o.w)+'</td><td class="num up">'+o.buys+'</td><td class="num dn">'+o.sells+'</td><td class="num">'+fmtUsd(o.usd)+'</td><td class="mut">'+[...o.coins].slice(0,4).map(nm=>{const cc=[...S.coins.values()].find(y=>y.sym===nm);return cc?'<button class="linkbtn" data-coin="'+cc.mint+'">'+esc(nm)+'</button>':esc(nm)}).join(', ')+'</td><td class="num mut">'+age(o.last)+' ago</td></tr>').join('');
  return '<div class="panel"><h3>Shadow board · tracked whale wallets</h3>'
   +'<table><tr><th>wallet</th><th>buys</th><th>sells</th><th>volume</th><th>coins</th><th>last seen</th></tr>'
   +(rows||'<tr><td colspan="6"><div class="empty">No whale wallets observed yet. They appear after the first scans pull recent pair transactions.</div></td></tr>')+'</table>'
@@ -353,9 +424,9 @@ function viewLedger(){
 function viewPulse(){
  const rows=[...S.coins.values()].sort((a,b)=>b.vol-a.vol).slice(0,20).map(c=>{
   const wh=whaleBuys(c.mint,20),rf=rugFlags(c);
-  return '<tr><td><b>'+esc(c.sym)+'</b></td><td class="num">'+fmtPrice(c.price)+'</td>'
+  return '<tr><td><button class="linkbtn" data-coin="'+c.mint+'">'+esc(c.sym)+'</button><div style="margin-top:2px">'+scanLinks(c)+'</div></td><td class="num">'+fmtPrice(c.price)+'</td>'
   +'<td class="num '+cls(c.ch1)+'">'+fmtPct(c.ch1)+'</td><td class="num mut">'+fmtUsd(c.liq)+'</td>'
-  +'<td class="num mut">'+fmtUsd(c.vol)+'</td><td class="num">'+(wh.n?'<span class="pill am">'+wh.n+' 🐋 '+fmtUsd(wh.usd)+'</span>':'<span class="mut">--</span>')+'</td>'
+  +'<td class="num mut hideM">'+fmtUsd(c.vol)+'</td><td class="num">'+(wh.n?'<span class="pill am">'+wh.n+' 🐋 '+fmtUsd(wh.usd)+'</span>':'<span class="mut">--</span>')+'</td>'
   +'<td>'+(rf.length?'<span class="pill dn">'+esc(rf[0])+'</span>':'<span class="pill up">clear</span>')+'</td></tr>';
  }).join('');
  return '<div class="panel"><h3>Pulse · scan board</h3>'
@@ -366,7 +437,7 @@ function viewPulse(){
 function topbar(){
  const eq=equity(),pnl=eq-(S.desk.start+10);
  const st=(k,v)=>'<span class="stat">'+k+' <b>'+v+'</b></span>';
- $('top').innerHTML='<div class="brand">RAMU SHADOWDESK<small>v1 · whale-shadow paper desk · Bot A</small></div>'
+ $('top').innerHTML='<div class="brand">RAMU SHADOWDESK<small>v1.1 · whale-shadow paper desk · Bot A</small></div>'
   +st('EQUITY','<span class="'+cls(pnl)+'">$'+eq.toFixed(2)+'</span>')
   +st('NET','<span class="'+cls(pnl)+'">'+(pnl>=0?'+':'')+'$'+pnl.toFixed(2)+'</span>')
   +st('SLOTS',S.desk.pos.length+'/'+MAXP)
@@ -385,6 +456,7 @@ function render(){
  $('rail').innerHTML=VIEWS.map(v=>'<button data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+v[1]+'</button>').join('');
  document.querySelectorAll('#rail button').forEach(b=>b.onclick=()=>{S.view=b.dataset.v;DB.set('view',S.view);render()});
  $('view').innerHTML=({desk:viewDesk,tape:viewTape,wallets:viewWallets,ledger:viewLedger,pulse:viewPulse})[S.view]();
+ bindSheets();
  drawEq();
 }
 
@@ -513,6 +585,22 @@ T('storage roundtrip survives JSON',()=>{
  return (v&&v.a===1&&v.b==='x'&&DB.get('t_missing',42)===42)||'db'});
 T('shortA truncates wallet addresses',()=>shortA('ABCDEFGHIJKLMNOP')==='ABCD..MNOP'&&shortA('')==='--'||'sa');
 
+T('dex and gm scanner links are well-formed per coin',()=>{
+ const c={mint:'MINT9',pair:'PAIR9'};
+ return (dexUrl(c)==='https://dexscreener.com/solana/PAIR9'&&gmUrl(c)==='https://gmgn.ai/sol/token/MINT9'&&dexUrl({mint:'M2'})==='https://dexscreener.com/solana/M2'&&scanLinks(c).indexOf('target="_blank"')>=0)||'links'});
+T('coin sheet carries full details and both scanners',()=>{
+ const k=saveS();S.swaps=[{mint:'SH1',sym:'SHEET',w:'W1',buy:true,usd:900,t:Date.now(),sig:'s1'}];
+ S.coins=new Map([['SH1',{mint:'SH1',sym:'SHEET',price:0.001,liq:50000,vol:1e5,ageH:3,ch1:5,ch24:20,pair:'PP1'}]]);
+ S.desk.pos=[{mint:'SH1',sym:'SHEET',entry:0.001,t:Date.now(),whale:'W1'}];
+ const h=coinSheetHTML('SH1');restS(k);
+ return (h.indexOf('dexscreener.com')>=0&&h.indexOf('gmgn.ai')>=0&&h.indexOf('open position')>=0&&h.indexOf('rug check')>=0&&h.indexOf('W1')>=0)||'sheet'});
+T('coin sheet handles an unloaded coin gracefully',()=>{
+ const k=saveS();S.coins=new Map();
+ const h=coinSheetHTML('NOPE');restS(k);
+ return h.indexOf('not loaded')>=0||'grace'});
+T('mobile compact layout and sheet styles are shipped',()=>{
+ const css=document.querySelector('style').textContent;
+ return (css.indexOf('@media(max-width:760px)')>=0&&css.indexOf('#sheet.open')>=0&&css.indexOf('.sheetcard')>=0&&css.indexOf('.scanlink')>=0)||'css'});
 /* ---------- boot ---------- */
 render();
 if(typeof window!=='undefined'&&window.addEventListener){
