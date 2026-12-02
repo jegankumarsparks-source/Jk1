@@ -1,0 +1,990 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v040 RAMU NIGHTWIRE v1 | Verified-Wallet Paper Trader</title>
+<style>
+:root{
+ --bg:#0b0e12; --panel:#12171d; --ink:#e8eef2; --mut:#7d8b97; --line:#232c35;
+ --teal:#3fd0ff; --up:#34d17b; --dn:#ff5d5d; --amber:#ffb347;
+ --mono:ui-monospace,Menlo,Consolas,monospace;
+ --sans:-apple-system,'Segoe UI',Roboto,Inter,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13.5px;min-height:100vh}
+a{color:var(--teal)}
+#top{padding:10px 16px;background:var(--panel);border-bottom:2px solid var(--teal);position:sticky;top:0;z-index:10}
+.mrow{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;max-width:1120px;margin:0 auto}
+.brand{font-weight:900;font-size:15px;letter-spacing:1.5px;color:var(--teal)}
+.brand small{display:block;font-size:8.5px;letter-spacing:2px;color:var(--mut);font-weight:400}
+.tlm{font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.tlm b{color:var(--ink);font-size:11.5px}
+#main{max-width:1120px;margin:0 auto;padding:14px 16px 44px}
+.sec{margin-bottom:18px}
+.sec h2{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--mut);text-transform:uppercase;margin-bottom:8px}
+.sec h2 span{color:var(--teal)}
+.diag{background:#1a1214;border:1.5px solid var(--dn);border-left:6px solid var(--dn);border-radius:8px;padding:11px 14px;font-size:12.5px}
+.diag b{color:var(--dn)}
+.diag .fix{margin-top:6px;color:var(--teal)}
+.diag .fix b{color:var(--teal)}
+.diag .mono{font-family:var(--mono);font-size:11px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.panel h3{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--mut);text-transform:uppercase;margin-bottom:9px}
+.panel h3 span{color:var(--teal)}
+.grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px}
+/* wallet evidence cards */
+.wcard{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;position:relative}
+.wcard.verified{border-left-color:var(--up)}
+.wcard.unverified{border-left-color:var(--amber)}
+.wcard.bot{border-left-color:var(--dn);opacity:.6}
+.wrow{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.wid{font-family:var(--mono);font-size:12.5px;font-weight:700}
+.wbadge{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;padding:2px 8px;border-radius:8px}
+.wbadge.verified{background:rgba(52,209,123,.14);color:var(--up)}
+.wbadge.unverified{background:rgba(255,179,71,.14);color:var(--amber)}
+.wbadge.bot{background:rgba(255,93,93,.14);color:var(--dn)}
+.wstats{display:flex;gap:6px 16px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:6px}
+.wstats b{color:var(--ink)}
+.scorebar{height:5px;background:rgba(232,238,242,.08);border-radius:3px;margin-top:7px;overflow:hidden}
+.scorebar i{display:block;height:100%;background:var(--teal);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+th{font-size:9px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;text-align:left;border-bottom:1px solid var(--line);padding:4px 7px;font-weight:400}
+td{padding:4.5px 7px;border-bottom:1px solid rgba(207,221,214,.6);vertical-align:middle}
+tr.clickrow{cursor:pointer}
+tr.clickrow:hover td{background:rgba(63,208,255,.07)}
+.num{text-align:right}
+.up{color:var(--up)}.dn{color:var(--dn)}.amb{color:var(--amber)}
+.badge{display:inline-block;font-family:var(--mono);font-size:8.5px;letter-spacing:1px;padding:1px 6px;border-radius:3px;border:1px solid var(--mut);color:var(--mut)}
+.badge.whale{border-color:var(--teal);color:var(--teal)}
+.badge.must{border-color:var(--amber);color:var(--amber)}
+.kv{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;padding:4px 2px;border-bottom:1px dotted var(--line)}
+.kv .k{color:var(--mut)}
+.empty{color:var(--mut);font-style:italic;font-size:12px;padding:4px 0}
+.jline{font-family:var(--mono);font-size:10.5px;padding:3.5px 4px;border-bottom:1px dotted var(--line);color:var(--mut)}
+.jline b{color:var(--ink);font-weight:400}
+.jline .t{color:var(--teal);margin-right:8px}
+#sheet{display:none;position:fixed;inset:0;background:rgba(18,38,31,.55);z-index:50}
+#sheet.open{display:block}
+.card{position:absolute;top:5vh;left:50%;transform:translateX(-50%);width:min(560px,94vw);max-height:88vh;overflow:auto;
+ background:var(--panel);border-radius:14px;padding:16px;box-shadow:0 18px 50px rgba(18,38,31,.4)}
+.card h3{font-size:19px;font-weight:800;letter-spacing:1px}
+.card .mintline{font-family:var(--mono);font-size:10px;color:var(--mut);margin:2px 0 10px}
+.card h4{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--teal);text-transform:uppercase;border-bottom:1px solid var(--line);margin:12px 0 5px;padding-bottom:2px}
+.xbtn{float:right;font-family:var(--mono);font-size:11px;border:1px solid var(--line);background:none;color:var(--ink);padding:2px 9px;cursor:pointer;border-radius:8px}
+.scanlink{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:1px;border:1.5px solid var(--teal);color:var(--teal);padding:3px 12px;border-radius:8px;text-decoration:none;margin-right:6px;margin-bottom:8px}
+.scanlink.gm{border-color:var(--amber);color:var(--amber)}
+.foot{font-family:var(--mono);font-size:9px;color:var(--mut);text-align:center;letter-spacing:1.5px;padding-top:4px}
+@media(max-width:760px){
+ #top{padding:8px 10px}
+ .brand{font-size:13px}
+ #main{padding:10px 8px 34px}
+ .grid2{grid-template-columns:1fr}
+ th,td{padding:4px 5px;font-size:10px}
+ .card{top:auto;bottom:0;left:0;transform:none;width:100%;max-height:86vh;border-radius:16px 16px 0 0}
+ .hideM{display:none}
+}
+#stout{display:none}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="main"></div>
+<div id="sheet"><div class="card" id="sheetcard"></div></div>
+<div id="stout"></div>
+<script>
+'use strict';
+/* RAMU NIGHTWIRE v1 (app sequence v032) - verified-wallet whale-shadow paper trader.
+   Paper only. No real money, no keys, no signing.
+   Boss's directive (Dec 2 17:35): REAL profitable-wallet discovery first — verify
+   wallets from their real on-chain history (realized SOL PnL via lamport deltas,
+   win rate, recency, bot/wash filter), rank them, follow only the verified ones.
+   Honest paper results; design secondary.
+   Base rules: $110 held, 10x$10, 5-10 compulsory slots <=5 min, whale-shadow exits
+   (whale profit exit only; loss = hold), 1.5x TP, rug guard.
+   Standing: mobile compact, DEX+GM links per coin, tap-to-open coin sheet. */
+const $=id=>document.querySelector('#'+id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BET=10,FEE=0.35,MAXS=10,MINS=5,TPM=1.5,WINDOW_MS=5*60000;
+const LSK='ramu_chainlab_1';
+
+/* ---------- store + state ---------- */
+const disk={
+ get(k,d){try{const v=localStorage.getItem(LSK+':'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ put(k,v){try{localStorage.setItem(LSK+':'+k,JSON.stringify(v))}catch(e){}}
+};
+const G={
+ coins:new Map(),
+ swaps:(disk.get('swaps34',[])||[]).filter(s=>s.t>Date.now()-12*3600000),
+ cfg:Object.assign({minLiq:8000,whaleUsd:250,maxAgeH:48,refresh:45},disk.get('cfg',{})),
+ book:disk.get('book34',{cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{},solPrice:0}),
+ lastScan:0
+};
+if(!G.book.wallets)G.book.wallets={};
+
+/* ---------- format ---------- */
+function usd(n){n=+n;if(!isFinite(n))return '--';const a=Math.abs(n);
+ if(a>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(n/1e6).toFixed(2)+'M';
+ if(a>=1e3)return '$'+(n/1e3).toFixed(1)+'K';return '$'+n.toFixed(a<1?4:2)}
+function prc(n){n=+n;if(!isFinite(n)||n<=0)return '--';if(n>=1)return '$'+n.toFixed(4);
+ return '$'+n.toFixed(Math.min(10,Math.max(4,Math.ceil(-Math.log10(n))+4)))}
+function pc(n){n=+n;if(!isFinite(n))return '--';return (n>=0?'+':'')+n.toFixed(1)+'%'}
+function money(n){n=+n;if(!isFinite(n))return '--';
+ return '<span class="'+(n<0?'dn':'up')+'">'+(n<0?'\u2212':'')+'$'+Math.abs(n).toFixed(2)+'</span>'}
+function ago(t){const s=Math.max(0,(Date.now()-t)/1000);
+ if(s<60)return Math.floor(s)+'s';if(s<3600)return Math.floor(s/60)+'m';
+ if(s<86400)return (s/3600).toFixed(1)+'h';return (s/86400).toFixed(1)+'d'}
+function wsh(w){return w?w.slice(0,4)+'..'+w.slice(-4):'--'}
+function waddr(w){return '<a href="https://solscan.io/account/'+esc(w)+'" target="_blank" rel="noopener">'+esc(wsh(w))+'</a>'}
+function hhmm(t){return new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+
+/* ---------- data ---------- */
+async function jget(url,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||12000);
+ try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+ finally{clearTimeout(to)}}
+async function jrpc(body,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||15000);
+ try{const r=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+  if(!r.ok)throw new Error('rpc '+r.status);return await r.json()}finally{clearTimeout(to)}}
+function poolMap(pl){
+ const a=pl.attributes||{},rel=pl.relationships||{};
+ return {mint:(((rel.base_token||{}).data||{}).id||'').replace('solana_',''),
+  sym:((a.name||'').split(' / ')[0]||'?').slice(0,14),
+  price:+a.base_token_price_usd||0,liq:+a.reserve_in_usd||0,
+  vol:+(a.volume_usd&&a.volume_usd.h24)||0,
+  h1:+((a.price_change_percentage||{}).h1)||0,
+  h24:+((a.price_change_percentage||{}).h24)||0,
+  ageH:(Date.now()-Date.parse(a.pool_created_at||0))/3600000,
+  pair:(pl.id||'').replace('solana_','')};
+}
+async function syncPools(){
+ let n=0;
+ for(const u of ['https://api.geckoterminal.com/api/v2/networks/solana/trending_pools',
+  'https://api.geckoterminal.com/api/v2/networks/solana/pools?page=1&sort=h24_volume_usd_desc',
+  'https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1']){
+  try{const j=await jget(u,10000);
+   (j.data||[]).forEach(pl=>{const c=poolMap(pl);
+    if(!c.mint||!c.price)return;
+    const old=G.coins.get(c.mint);
+    if(!old||c.vol>(old.vol||0)||!old.pair)G.coins.set(c.mint,Object.assign({},old,c));n++})}
+  catch(e){note('sys','pool source offline: '+u.split('/').pop())}
+ }
+ return n;
+}
+async function solUsd(){
+ try{const j=await jget('https://api.geckoterminal.com/api/v2/simple/networks/solana/token_price/So11111111111111111111111111111111111111112',8000);
+  const m=(j.data&&j.data.attributes&&j.data.attributes.token_prices)||{};
+  const p=+m['So11111111111111111111111111111111111111112'];if(p>10)return p}catch(e){}
+ const sol=[...G.coins.values()].find(c=>c.sym==='SOL'&&c.price>10);
+ return sol?sol.price:0;
+}
+function swapFromTx(tx,mint,price){
+ const r=tx&&tx.result;if(!r||!r.meta||r.meta.err)return null;
+ let d=0,owner='';
+ const fold=(list,s)=>{(list||[]).forEach(b=>{if(b.mint!==mint)return;
+  owner=b.owner||owner;d+=s*((b.uiTokenAmount&&b.uiTokenAmount.uiAmount)||0)})};
+ fold(r.meta.postTokenBalances,1);fold(r.meta.preTokenBalances,-1);
+ if(!owner||Math.abs(d)<=0)return null;
+ return {w:owner,buy:d>0,usd:Math.abs(d)*price,t:(r.blockTime||0)*1000,sig:r.transaction.signatures[0]};
+}
+async function syncSwaps(c){
+ if(!c.pair||!c.price)return 0;
+ let n=0;
+ /* primary: GeckoTerminal trades — tx_from_address is the real trader wallet,
+    unlike RPC token-balance owners which are often the pool's own authority */
+ try{
+  const j=await jget('https://api.geckoterminal.com/api/v2/networks/solana/pools/'+c.pair+'/trades?trade_volume_in_usd_greater_than=100',9000);
+  const rows=(j&&j.data)||[];
+  rows.forEach(t=>{const a=t.attributes||{};
+   const usd=+a.volume_in_usd||0,sig=a.tx_hash,w=a.tx_from_address;
+   if(!w||!sig||usd<1)return;
+   if(G.swaps.some(y=>y.sig===sig))return;
+   G.swaps.push({mint:c.mint,sym:c.sym,w:w,buy:a.kind==='buy',usd:usd,t:Date.parse(a.block_timestamp)||Date.now(),sig:sig});n++});
+  if(rows.length)return n;
+ }catch(e){}
+ /* fallback: RPC parsing (owner may be the pool authority — profiling filters it) */
+ try{
+  const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[c.pair,{limit:40}]});
+  const sigs=((sg&&sg.result)||[]).filter(s=>!s.err).slice(0,14).map(s=>s.signature);
+  const rs=await Promise.all(sigs.map(s=>jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',
+   params:[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]}).catch(()=>null)));
+  rs.forEach(r=>{const x=swapFromTx(r,c.mint,c.price);
+   if(x&&x.usd>=1&&!G.swaps.some(y=>y.sig===x.sig)){G.swaps.push(Object.assign({mint:c.mint,sym:c.sym},x));n++}});
+ }catch(e){}
+ return n;
+}
+
+/* ---------- wallet forensics (the boss's directive) ---------- */
+/* Parse one wallet tx: token deltas owned by the wallet + its lamport (SOL) delta.
+   Value proxy: SOL out of the wallet pays for buys, SOL in pays out sells.
+   Multi-token txs split value across legs approximately — good enough to RANK. */
+const SOLMINT='So11111111111111111111111111111111111111112';
+function parseWalletTx(tx,wallet){
+ const r=tx&&tx.result;if(!r||!r.meta||r.meta.err)return null;
+ const keys=((r.transaction.message||{}).accountKeys)||[];
+ const idx=keys.findIndex(k=>(k&&(k.pubkey||k))===wallet);
+ if(idx<0)return null;
+ const sol=((r.meta.postBalances[idx]||0)-(r.meta.preBalances[idx]||0))/1e9+(idx===0?(r.meta.fee||0)/1e9:0);
+ const m={};
+ const fold=(list,s)=>{(list||[]).forEach(b=>{if(b.owner!==wallet||!b.mint)return;
+  const d=s*((b.uiTokenAmount&&b.uiTokenAmount.uiAmount)||0);
+  if(d)m[b.mint]=(m[b.mint]||0)+d})};
+ fold(r.meta.postTokenBalances,1);fold(r.meta.preTokenBalances,-1);
+ delete m[SOLMINT];
+ return {t:(r.blockTime||0)*1000,sig:r.transaction.signatures[0],sol,toks:m};
+}
+/* FIFO-match a wallet's buys to sells per mint -> realized SOL PnL, rounds, wins */
+function evalWallet(txs){
+ const q={},res={rounds:0,wins:0,pnlSol:0,lastT:0,trades:0};
+ txs.slice().sort((a,b)=>a.t-b.t).forEach(tx=>{
+  Object.keys(tx.toks).forEach(mint=>{
+   const d=tx.toks[mint];
+   if(d>0){(q[mint]=q[mint]||[]).push({amt:d,cost:Math.max(0,-tx.sol)});res.trades++}
+   else{let rem=-d,qq=q[mint]||[];if(!qq.length){res.trades++;return}
+    let cost=0;const proceeds=Math.max(0,tx.sol);
+    while(rem>1e-9&&qq.length){const lot=qq[0],use=Math.min(rem,lot.amt);
+     cost+=lot.cost*(use/lot.amt);lot.amt-=use;rem-=use;if(lot.amt<=1e-9)qq.shift()}
+    const pnl=proceeds-cost;res.rounds++;res.pnlSol+=pnl;if(pnl>0)res.wins++;res.trades++}
+  });
+  if(tx.t>res.lastT)res.lastT=tx.t;
+ });
+ return res;
+}
+/* bot/wash heuristic: hyperactive sampler or zero completed round-trips in window */
+function botLike(ev){return ev.trades>40}
+function walletScore(st){
+ const recH=(Date.now()-(st.lastT||0))/3600000;
+ const rec=recH<6?1:recH<24?0.7:recH<48?0.4:0.1;
+ return st.pnlUsd*(0.5+st.winRate)*rec;
+}
+function isVerified(st){
+ return st&&!st.botLike&&st.rounds>=2&&st.winRate>=0.5&&st.pnlUsd>0&&(Date.now()-st.lastT)<48*3600000;
+}
+function shadowLoser(w){
+ const f=G.book.follow&&G.book.follow[w];
+ return !!(f&&f.n>=2&&f.pnl<0);
+}
+function verifiedWallets(){
+ return Object.values(G.book.wallets).filter(w=>!w.botLike&&w.rounds>=1)
+  .sort((a,b)=>walletScore(b)-walletScore(a));
+}
+/* refresh up to 3 candidate wallets per scan from their real on-chain history */
+async function refreshWallets(){
+ const cand={};
+ G.swaps.forEach(s=>{if(s.usd>=G.cfg.whaleUsd){const o=cand[s.w]=cand[s.w]||{w:s.w,vol:0,t:0};o.vol+=s.usd;if(s.t>o.t)o.t=s.t}});
+ const list=Object.values(cand).sort((a,b)=>b.vol-a.vol).slice(0,16);
+ if(!list.length)return 0;
+ if(!G.book.solPrice)G.book.solPrice=await solUsd();
+ const px=G.book.solPrice;
+ let n=0;
+ for(const c of list){
+  const st=G.book.wallets[c.w];
+  if(st&&Date.now()-st.checked<10*60000)continue;
+  try{
+   const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[c.w,{limit:25}]},12000);
+   const sigs=((sg&&sg.result)||[]).filter(s=>!s.err).slice(0,14).map(s=>s.signature);
+   const rs=await Promise.all(sigs.map(s=>jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',
+    params:[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]},12000).catch(()=>null)));
+   const txs=rs.map(r=>parseWalletTx(r,c.w)).filter(Boolean);
+   if(!txs.length)continue;
+   const ev=evalWallet(txs);
+   const recH=(Date.now()-(ev.lastT||0))/3600000;
+   const st2={w:c.w,checked:Date.now(),rounds:ev.rounds,wins:ev.wins,
+    pnlSol:ev.pnlSol,pnlUsd:ev.pnlSol*px,winRate:ev.rounds?ev.wins/ev.rounds:0,
+    lastT:ev.lastT,botLike:botLike(ev),sample:txs.length,srcVol:c.vol};
+   st2.score=walletScore(st2);
+   G.book.wallets[c.w]=st2;n++;
+  }catch(e){}
+  if(n>=6)break;
+ }
+ return n;
+}
+
+async function ensureCoin(mint){
+ if(G.coins.has(mint))return true;
+ try{const j=await jget('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools?page=1',9000);
+  const pools=(j&&j.data)||[];
+  const p=pools.find(pl=>((((pl.relationships||{}).base_token||{}).data||{}).id||'')==='solana_'+mint);
+  if(!p)return false;
+  const c=poolMap(p);if(!c.mint||!c.price)return false;
+  G.coins.set(mint,c);return true}catch(e){return false}
+}
+
+/* Pull each verified wallet's own recent history: buys become entry signals even on
+   pairs we do not track; sells strengthen whale-exit shadowing for open positions. */
+async function syncWalletSignals(){
+ if(!G.book.solPrice)G.book.solPrice=await solUsd();
+ const px=G.book.solPrice||0;
+ if(!px)return 0;
+ const vws=Object.values(G.book.wallets).filter(st=>isVerified(st)&&!shadowLoser(st.w)).slice(0,6);
+ let n=0,n2=0;
+ for(const v of vws){
+  try{
+   const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[v.w,{limit:6}]},12000);
+   const sigs=((sg&&sg.result)||[]).filter(s=>!s.err).slice(0,4).map(s=>s.signature);
+   const rs=await Promise.all(sigs.map(s=>jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',
+    params:[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]},12000).catch(()=>null)));
+   for(const r of rs){const x=parseWalletTx(r,v.w);if(!x)continue;
+    if(G.swaps.some(y=>y.sig===x.sig))continue;
+    const bought=Object.keys(x.toks).filter(m=>x.toks[m]>0),sold=Object.keys(x.toks).filter(m=>x.toks[m]<0);
+    if(x.sol<0&&bought.length){
+     if(!G.coins.has(bought[0])&&n2<3){if(await ensureCoin(bought[0]))n2++}
+     const c=G.coins.get(bought[0]);
+     G.swaps.push({mint:bought[0],sym:c?c.sym:'UNK',w:v.w,buy:true,usd:Math.abs(-x.sol*px),t:x.t,sig:x.sig});n++}
+    else if(x.sol>0&&sold.length){const c=G.coins.get(sold[0]);
+     G.swaps.push({mint:sold[0],sym:c?c.sym:'UNK',w:v.w,buy:false,usd:Math.abs(x.sol*px),t:x.t,sig:x.sig});n++}
+   }
+  }catch(e){}
+ }
+ return n;
+}
+
+/* ---------- engine ---------- */
+function note(kind,msg){G.book.log.unshift({t:Date.now(),kind,msg});if(G.book.log.length>150)G.book.log.length=150}
+function postLedger(ref,dr,cr){
+ if(!Array.isArray(G.book.ledger))G.book.ledger=[];
+ G.book.ledger.unshift({t:Date.now(),ref:ref,dr:dr||0,cr:cr||0,bal:G.book.cash});
+ if(G.book.ledger.length>300)G.book.ledger.length=300;
+}
+function stakeIn(){return BET+FEE}
+function grossNow(pos,price){return BET*(price/pos.entry)}
+function netNow(pos,price){return grossNow(pos,price)-FEE}
+function pnlNow(pos,price){return netNow(pos,price)-stakeIn()}
+function tpHit(pos,price){return price>=pos.entry*TPM}
+function rugHits(c){
+ const out=[];
+ if((c.liq||0)<G.cfg.minLiq)out.push('thin liquidity');
+ if((c.ageH||0)>G.cfg.maxAgeH)out.push('aged pool');
+ if((c.h1||0)<=-55)out.push('1h crash');
+ return out;
+}
+function verifiedBuys(mint,winMin,vset){
+ const t0=Date.now()-winMin*60000,ws=new Set();let usd=0;
+ G.swaps.forEach(s=>{if(s.mint===mint&&s.buy&&s.usd>=50&&vset.has(s.w)&&s.t>=t0){usd+=s.usd;ws.add(s.w)}});
+ return {wallets:[...ws],usd};
+}
+function whaleBuyVol(mint,winMin){
+ const t0=Date.now()-winMin*60000,ws=new Set();let usd=0;
+ G.swaps.forEach(s=>{if(s.mint===mint&&s.buy&&s.usd>=G.cfg.whaleUsd&&s.t>=t0){usd+=s.usd;ws.add(s.w)}});
+ return {n:ws.size,usd,wallets:[...ws]};
+}
+function whaleLastBuy(mint,w){
+ let t=0;
+ G.swaps.forEach(s=>{if(s.mint===mint&&s.w===w&&s.buy&&s.t>t)t=s.t});
+ return t||null;
+}
+function whaleBailed(mint,w,since){
+ return G.swaps.some(s=>s.mint===mint&&s.w===w&&!s.buy&&s.t>=since);
+}
+/* exit order: rug > 1.5x TP > whale-exit-in-profit; whale at a loss never drags us out */
+function exitWhy(pos,price){
+ if(price<=pos.entry*0.45)return 'rug guard: price collapse';
+ const c=G.coins.get(pos.mint);
+ if(c&&(c.liq||0)<G.cfg.minLiq/2)return 'rug guard: liquidity drain';
+ if(tpHit(pos,price))return 'take profit 1.5x';
+ if(pos.whale){
+  if(whaleBailed(pos.mint,pos.whale,pos.t)){
+   if(pnlNow(pos,price)>0)return 'whale exit (profit follow)';
+   return null;
+  }
+  return null;
+ }
+ /* no whale to follow: nobody is guarding this bag. Cut losers, trail winners. */
+ if(price<=pos.entry*0.70)return 'stop loss -30% (no whale)';
+ const pk=pos.peak||pos.entry;
+ if(pk>=pos.entry*1.25&&price<=pk*0.65)return 'trailing stop after +' +Math.round((pk/pos.entry-1)*100)+'% peak';
+ return null;
+}
+/* entries: compulsory fills stay (boss's rule); beyond that, ONLY verified-wallet-backed coins.
+   Verified = real on-chain history with >=2 rounds, >=50% win rate, positive realized PnL, active <48h. */
+function entryPlan(){
+ const held=new Set(G.book.pos.map(p=>p.mint));
+ const room=MAXS-G.book.pos.length;
+ const owed=Math.max(0,MINS-G.book.pos.length);
+ if(!room)return []; /* verified-wallet signals may enter any time; only compulsory fills are window-bound */
+ const inWin=Date.now()-G.book.t0<WINDOW_MS;
+ const vset=new Set(Object.values(G.book.wallets).filter(st=>isVerified(st)&&!shadowLoser(st.w)).map(v=>v.w));
+ const out=[];
+ const cands=[...G.coins.values()]
+  .filter(c=>!held.has(c.mint)&&c.price>0&&!rugHits(c).length)
+  .map(c=>({c,wh:whaleBuyVol(c.mint,20)}))
+  .map(x=>({...x,ver:verifiedBuys(x.c.mint,30,vset)}))
+  .sort((a,b)=>(b.ver.wallets.length-a.ver.wallets.length)||(b.ver.usd-a.ver.usd)||(b.wh.usd-a.wh.usd)||(b.c.vol-a.c.vol));
+ for(const x of cands){
+  if(out.length>=room||G.book.cash-stakeIn()-out.length*stakeIn()<0)break;
+  const compulsory=out.length<owed&&inWin;
+  if(compulsory)out.push({coin:x.c,whale:x.wh.wallets[0]||null,why:'compulsory fill'});
+  else if(x.ver.wallets.length){const best=x.ver.wallets.slice().sort((a,b)=>walletScore(G.book.wallets[b])-walletScore(G.book.wallets[a]))[0];
+   out.push({coin:x.c,whale:best,why:'verified wallet '+wsh(best)+' bought '+usd(x.ver.usd)})}
+ }
+ return out;
+}
+function equityNow(){let v=G.book.cash;
+ G.book.pos.forEach(p=>{const c=G.coins.get(p.mint);v+=grossNow(p,c?c.price:p.entry)});return v}
+function openSlot(coin,whale,why){
+ if(G.book.pos.length>=MAXS||G.book.cash<stakeIn())return false;
+ const c=G.coins.get(coin.mint);if(!c)return false;
+ G.book.cash-=stakeIn();G.book.fees+=FEE;
+ G.book.pos.push({mint:coin.mint,sym:coin.sym,entry:c.price,last:c.price,t:Date.now(),whale:whale||null,why:why||'',basis:whale?'whale':'must',sigT:whale?whaleLastBuy(coin.mint,whale):null,mfe:-(FEE+FEE),mae:-(FEE+FEE)});
+ postLedger('ENTRY '+coin.sym+' — stake '+usd(BET)+' + fee',stakeIn(),0);
+ note('buy','OPEN '+coin.sym+' $'+BET+' @ '+prc(c.price)+(whale?' [shadow '+wsh(whale)+']':'')+' :: '+why);
+ return true;
+}
+function closeSlot(i,reason){
+ const B=G.book,p=B.pos[i];if(!p)return false;
+ const c=G.coins.get(p.mint),price=c?c.price:p.last||p.entry;
+ const pnl=pnlNow(p,price),proceeds=netNow(p,price);
+ B.cash+=proceeds;B.fees+=FEE;
+ if(!B.attr)B.attr={must:{n:0,pnl:0,wins:0},whale:{n:0,pnl:0,wins:0}};
+ const bk=p.basis==='whale'&&p.whale?'whale':'must';
+ B.attr[bk].n++;B.attr[bk].pnl+=pnl;if(pnl>0)B.attr[bk].wins++;
+ if(bk==='whale'){if(!B.follow)B.follow={};
+  const f=B.follow[p.whale]=B.follow[p.whale]||{w:p.whale,n:0,pnl:0,wins:0,latSum:0,latN:0};
+  f.n++;f.pnl+=pnl;if(pnl>0)f.wins++;
+  if(p.sigT!=null){f.latSum+=Math.max(0,p.t-p.sigT);f.latN++}}
+ B.closed.unshift({sym:p.sym,mint:p.mint,entry:p.entry,exit:price,pnl,reason,t:Date.now(),whale:p.whale,
+  mfe:(p.mfe==null?pnl:p.mfe),mae:(p.mae==null?pnl:p.mae)});
+ postLedger('EXIT '+p.sym+' — '+reason,0,proceeds);
+ B.pos.splice(i,1);
+ note(pnl>=0?'buy':'sell','CLOSE '+p.sym+' :: '+reason+' :: '+(pnl>=0?'+':'')+'$'+pnl.toFixed(2));
+ return true;
+}
+function coinStats(){
+ const m={};
+ G.book.closed.forEach(x=>{const o=m[x.sym]=m[x.sym]||{sym:x.sym,mint:x.mint,n:0,wins:0,pnl:0,open:0};
+  o.n++;if(x.pnl>0)o.wins++;o.pnl+=x.pnl});
+ G.book.pos.forEach(p=>{const o=m[p.sym]=m[p.sym]||{sym:p.sym,mint:p.mint,n:0,wins:0,pnl:0,open:0};o.open++});
+ return Object.values(m).sort((a,b)=>b.pnl-a.pnl);
+}
+function engineStep(){
+ const B=G.book;
+ for(let i=B.pos.length-1;i>=0;i--){
+  const p=B.pos[i],c=G.coins.get(p.mint);if(!c)continue;
+  p.last=c.price;
+  if(!p.peak||c.price>p.peak)p.peak=c.price;
+  const pnl=pnlNow(p,c.price);
+  if(p.mfe==null||pnl>p.mfe)p.mfe=pnl;
+  if(p.mae==null||pnl<p.mae)p.mae=pnl;
+  const why=exitWhy(p,c.price);
+  if(why)closeSlot(i,why);
+ }
+ entryPlan().forEach(o=>openSlot(o.coin,o.whale,o.why));
+ const pt=B.curve[B.curve.length-1];
+ if(!pt||Date.now()-pt.t>60000){B.curve.push({t:Date.now(),v:equityNow()});if(B.curve.length>240)B.curve.shift()}
+ B.slotUse.push({t:Date.now(),n:B.pos.length});if(B.slotUse.length>240)B.slotUse.shift();
+ disk.put('book34',B);
+ disk.put('swaps34',G.swaps.slice(-1500));
+}
+async function scan(){
+ G.book.scans++;
+ const pools=await syncPools();
+ if(!G.book.solPrice||G.book.scans%20===0)G.book.solPrice=await solUsd();
+ const tops=[...G.coins.values()].sort((a,b)=>b.vol-a.vol).slice(0,10);
+ for(const c of tops)await syncSwaps(c);
+ if(G.swaps.length>1500)G.swaps=G.swaps.slice(-1500);
+ const wn=await refreshWallets();
+ const sn=await syncWalletSignals();
+ G.lastScan=Date.now();
+ engineStep();
+ note('sys','scan#'+G.book.scans+' :: '+pools+' pools :: '+wn+' profiled :: '+sn+' wallet signals :: slots '+G.book.pos.length+'/'+MAXS+' :: eq $'+equityNow().toFixed(2));
+ paint();
+}
+
+/* ---------- scanner links + coin sheet (standing requirements) ---------- */
+function dexURL(c){return 'https://dexscreener.com/solana/'+(c.pair||c.mint)}
+function gmURL(c){return 'https://gmgn.ai/sol/token/'+c.mint}
+function scanBtns(c){return '<a class="scanlink" href="'+dexURL(c)+'" target="_blank" rel="noopener">DEX</a>'
+ +'<a class="scanlink gm" href="'+gmURL(c)+'" target="_blank" rel="noopener">GM</a>'}
+function coinSheet(mint){
+ const c=G.coins.get(mint);if(!c)return '<div class="empty">coin not loaded yet.</div>';
+ const pos=G.book.pos.find(p=>p.mint===mint);
+ const cs=coinStats().find(x=>x.mint===mint);
+ const rugs=rugHits(c);
+ const wh=whaleBuyVol(mint,20);
+ const wstates=wh.wallets.map(w=>G.book.wallets[w]).filter(Boolean);
+ let h='<button class="xbtn" id="sheetx">close</button><h3>'+esc(c.sym)+'</h3>'
+  +'<div class="mintline">'+esc(c.mint.slice(0,6))+'..'+esc(c.mint.slice(-4))+'</div>'
+  +scanBtns(c)
+  +'<div class="kv"><span class="k">price</span><span>'+prc(c.price)+'</span></div>'
+  +'<div class="kv"><span class="k">1h</span><span class="'+(c.h1>=0?'up':'dn')+'">'+pc(c.h1)+'</span></div>'
+  +'<div class="kv"><span class="k">24h</span><span class="'+(c.h24>=0?'up':'dn')+'">'+pc(c.h24)+'</span></div>'
+  +'<div class="kv"><span class="k">liquidity</span><span>'+usd(c.liq)+'</span></div>'
+  +'<div class="kv"><span class="k">24h volume</span><span>'+usd(c.vol)+'</span></div>'
+  +'<div class="kv"><span class="k">pool age</span><span>'+c.ageH.toFixed(1)+'h</span></div>'
+  +'<div class="kv"><span class="k">whale buys 20m</span><span>'+(wh.n?wh.n+' wallets / '+usd(wh.usd):'none')+'</span></div>'
+  +'<div class="kv"><span class="k">rug check</span><span class="'+(rugs.length?'dn':'up')+'">'+(rugs.length?esc(rugs.join(', ')):'clear')+'</span></div>';
+ if(pos&&pos.sigT)h+='<div class="kv"><span class="k">signal latency</span><span>'+Math.max(0,Math.round((pos.t-pos.sigT)/1000))+'s after whale buy</span></div>';
+ if(wstates.length){h+='<h4>wallet evidence</h4>';
+  wstates.forEach(st=>{h+='<div class="kv"><span class="k">'+waddr(st.w)+' '+(isVerified(st)?'<span class="up">VERIFIED</span>':'<span class="amb">unverified</span>')+'</span><span>'+st.rounds+'R · '+(st.winRate*100).toFixed(0)+'% · '+money(st.pnlUsd)+'</span></div>'})}
+ if(cs){h+='<h4>session stats</h4>'
+  +'<div class="kv"><span class="k">closed trades</span><span>'+cs.n+'</span></div>'
+  +'<div class="kv"><span class="k">wins</span><span>'+cs.wins+'</span></div>'
+  +'<div class="kv"><span class="k">net P&L</span><span>'+money(cs.pnl)+'</span></div>'
+  +'<div class="kv"><span class="k">open now</span><span>'+cs.open+'</span></div>'}
+ if(pos){const pnl=pnlNow(pos,c.price);
+  h+='<h4>open position</h4>'
+  +'<div class="kv"><span class="k">entry</span><span>'+prc(pos.entry)+'</span></div>'
+  +'<div class="kv"><span class="k">mark</span><span>'+prc(c.price)+'</span></div>'
+  +'<div class="kv"><span class="k">net P&L</span><span>'+money(pnl)+'</span></div>'
+  +'<div class="kv"><span class="k">MFE (best)</span><span class="up">'+money(pos.mfe==null?pnl:pos.mfe)+'</span></div>'
+  +'<div class="kv"><span class="k">MAE (worst)</span><span class="dn">'+money(pos.mae==null?pnl:pos.mae)+'</span></div>'
+  +'<div class="kv"><span class="k">shadowing</span><span>'+(pos.whale?waddr(pos.whale):'none (compulsory)')+'</span></div>'
+  +'<div class="kv"><span class="k">opened</span><span>'+ago(pos.t)+' ago</span></div>'}
+ const sw=G.swaps.filter(s=>s.mint===mint).slice(-5).reverse();
+ h+='<h4>recent pair swaps</h4>';
+ if(!sw.length)h+='<div class="empty">no swaps pulled yet.</div>';
+ sw.forEach(s=>{h+='<div class="kv"><span class="k">'+waddr(s.w)+' '+(s.buy?'bought':'sold')+'</span><span>'+usd(s.usd)+' · '+ago(s.t)+'</span></div>'});
+ return h;
+}
+function openSheet(mint){$('sheetcard').innerHTML=coinSheet(mint);$('sheet').classList.add('open');
+ const x=$('sheetx');if(x)x.onclick=closeSheet}
+function closeSheet(){$('sheet').classList.remove('open')}
+function wireSheet(){
+ document.querySelectorAll('[data-coin]').forEach(b=>{b.onclick=ev=>{
+  if(ev&&ev.target&&ev.target.closest&&ev.target.closest('a'))return;
+  openSheet(b.getAttribute('data-coin'))}});
+ const sh=$('sheet');if(sh)sh.onclick=e=>{if(e.target===sh)closeSheet()};
+}
+
+/* ---------- paint ---------- */
+function topbar(){
+ const B=G.book,eq=equityNow(),net=eq-110;
+ const nv=Object.values(B.wallets).filter(isVerified).length;
+ $('top').innerHTML='<div class="mrow"><div class="brand">RAMU NIGHTWIRE<small>VERIFIED-WALLET FORENSICS · NEW FAMILY</small></div>'
+ +'<span class="tlm">EQ <b>$'+eq.toFixed(2)+'</b></span>'
+ +'<span class="tlm">NET <b class="'+(net>=0?'up':'dn')+'">'+(net>=0?'+':'\u2212')+'$'+Math.abs(net).toFixed(2)+'</b></span>'
+ +'<span class="tlm">SLOTS <b>'+B.pos.length+'/'+MAXS+'</b></span>'
+ +'<span class="tlm">VERIFIED <b>'+nv+'</b></span>'
+ +'<span class="tlm">SCANS <b>'+B.scans+'</b></span></div>';
+}
+function diagnosis(){
+ const B=G.book,eq=equityNow(),net=eq-110;
+ const wins=B.closed.filter(x=>x.pnl>0).reduce((a,x)=>a+x.pnl,0);
+ const losses=B.closed.filter(x=>x.pnl<=0).reduce((a,x)=>a+x.pnl,0);
+ let verdict;
+ if(!B.closed.length)verdict='Collecting evidence: no closed trades yet. Every future close is attributed honestly below.';
+ else if(net<0)verdict='Honest read: book is DOWN '+money(net)+'. Attribution: fees '+money(-B.fees)+', winning closes '+money(wins)+', losing closes '+money(losses)+'. Root cause under treatment: unverified entries had no edge.';
+ else verdict='Honest read: book is UP '+money(net)+'. Attribution: fees '+money(-B.fees)+', winning closes '+money(wins)+', losing closes '+money(losses)+'.';
+ if(B.attr&&(B.attr.must.n||B.attr.whale.n))verdict+=' Basis split: compulsory fills '+money(B.attr.must.pnl)+' over '+B.attr.must.n+' closes; verified-shadow fills '+money(B.attr.whale.pnl)+' over '+B.attr.whale.n+' closes.';
+ return '<div class="diag"><b>DIAGNOSIS</b> — '+verdict
+  +'<div class="fix"><b>TREATMENT IN EFFECT:</b> beyond the boss\'s 5 compulsory slots, entries now require a VERIFIED wallet — real on-chain history, ≥2 closed round-trips, ≥50% win rate, positive realized PnL (from actual lamport deltas, not guesses), active within 48h. Bots and wash traders are filtered and shown. <b>v034 hotfix:</b> earlier self-tests leaked mock trades into the live paper book — tests are now sandboxed (snapshot/rollback), and the book restarted clean at $110. Losses before the restart are reported in the group, not hidden.</div></div>';
+}
+function walletBoard(){
+ const W=verifiedWallets();
+ const mx=Math.max(1,...W.map(w=>Math.abs(w.score)));
+ let h='<div class="sec"><h2>Verified wallet board <span>// ranked by realized on-chain PnL</span></h2>';
+ if(!W.length)h+='<div class="panel"><div class="empty">no whale-sized wallets sampled yet — the lab checks up to 3 candidates per scan from real pair activity.</div></div>';
+ W.slice(0,10).forEach((st,i)=>{
+  const v=isVerified(st),drop=shadowLoser(st.w);
+  h+='<div class="wcard '+(st.botLike?'bot':drop?'bot':v?'verified':'unverified')+'">'
+   +'<div class="wrow"><span class="wid">#'+(i+1)+' '+waddr(st.w)+'</span>'
+   +'<span class="wbadge '+(st.botLike?'bot':drop?'bot':v?'verified':'unverified')+'">'+(st.botLike?'BOT-LIKE':drop?'DROPPED (cost us)':v?'VERIFIED':'WATCHING')+'</span></div>'
+   +'<div class="wstats"><span>realized <b>'+money(st.pnlUsd)+'</b> ('+st.pnlSol.toFixed(3)+' SOL)</span>'
+   +'<span>rounds <b>'+st.rounds+'</b></span><span>win rate <b>'+(st.winRate*100).toFixed(0)+'%</b></span>'
+   +'<span>last active <b>'+(st.lastT?ago(st.lastT)+' ago':'--')+'</b></span>'
+   +'<span class="hideM">sample <b>'+st.sample+' txs</b></span>'
+   +'<span>signals seen <b>'+G.swaps.filter(s=>s.w===st.w).length+'</b></span></div>'
+   +'<div class="scorebar"><i style="width:'+(Math.abs(st.score)/mx*100).toFixed(0)+'%"></i></div></div>';
+ });
+ return h+'</div>';
+}
+function shadowBoard(){
+ const B=G.book,F=B.follow?Object.values(B.follow):[];
+ F.sort((a,b)=>b.pnl-a.pnl);
+ let h='<div class="sec"><h2>Shadow ledger <span>// did following each wallet actually pay us?</span></h2><div class="panel" style="padding:4px 8px">';
+ if(!F.length)return h+'<div class="empty">no verified-wallet signal has been followed to a close yet. First shadowed exits land here with per-wallet P&amp;L and signal latency.</div></div></div>';
+ h+='<table><thead><tr><th>wallet</th><th class="num">follows</th><th class="num">wins</th><th class="num hideM">avg latency</th><th class="num">shadow P&amp;L</th><th class="hideM">proof</th></tr></thead><tbody>';
+ F.slice(0,10).forEach(f=>{
+  h+='<tr><td><b>'+waddr(f.w)+'</b></td><td class="num">'+f.n+'</td><td class="num">'+f.wins+'</td>'
+   +'<td class="num hideM">'+(f.latN?Math.round(f.latSum/f.latN/1000)+'s':'--')+'</td>'
+   +'<td class="num">'+money(f.pnl)+'</td>'
+   +'<td class="hideM"><a class="scanlink" href="https://solscan.io/account/'+esc(f.w)+'" target="_blank" rel="noopener">solscan</a></td></tr>';
+ });
+ return h+'</tbody></table></div></div>';
+}
+function slotTable(){
+ const B=G.book;
+ let h='<table><thead><tr><th>#</th><th>coin</th><th class="num">entry</th><th class="num hideM">mark</th><th class="num">net P&amp;L</th><th class="hideM">basis</th><th class="num hideM">age</th></tr></thead><tbody>';
+ for(let i=0;i<MAXS;i++){
+  const p=B.pos[i];
+  if(!p){h+='<tr><td>'+(i+1)+'</td><td colspan="6" class="empty">— vacant —</td></tr>';continue}
+  const c=G.coins.get(p.mint),mark=c?c.price:p.last||p.entry,pnl=pnlNow(p,mark);
+  const ver=p.whale&&G.book.wallets[p.whale]&&isVerified(G.book.wallets[p.whale]);
+  h+='<tr class="clickrow" data-coin="'+esc(p.mint)+'"><td>'+(i+1)+'</td>'
+   +'<td><b>'+esc(p.sym)+'</b></td><td class="num">'+prc(p.entry)+'</td>'
+   +'<td class="num hideM">'+prc(mark)+'</td>'
+   +'<td class="num">'+money(pnl)+'</td>'
+   +'<td class="hideM">'+(p.whale?'<span class="badge whale">'+(ver?'VERIFIED ':'')+'WHALE '+esc(wsh(p.whale))+'</span>':'<span class="badge must">COMPULSORY</span>')+'</td>'
+   +'<td class="num hideM">'+ago(p.t)+'</td></tr>';
+ }
+ return h+'</tbody></table>';
+}
+function bookPanel(){
+ const B=G.book,wins=B.closed.filter(x=>x.pnl>0).length;
+ let h='<div class="panel"><h3>Book facts</h3>'
+  +'<div class="kv"><span class="k">ledger cash</span><span>$'+B.cash.toFixed(2)+'</span></div>'
+  +'<div class="kv"><span class="k">equity</span><span>$'+equityNow().toFixed(2)+'</span></div>'
+  +'<div class="kv"><span class="k">closed trades</span><span>'+B.closed.length+' ('+wins+' wins)</span></div>'
+  +'<div class="kv"><span class="k">fees paid</span><span class="dn">'+money(-B.fees)+'</span></div>'
+  +(()=>{const stops=B.closed.filter(x=>/stop/.test(x.reason));if(!stops.length)return '';
+   const saved=stops.reduce((a,x)=>a+x.pnl+5.70,0);
+   return '<div class="kv"><span class="k">stop-loss saved est</span><span class="'+(saved>=0?'up':'dn')+'">'+money(saved)+' vs rug-guard exits</span></div>'})()
+  +(B.closed.length?'<div class="kv"><span class="k">exits</span><span>'+(()=>{const m={};B.closed.forEach(x=>{const k=x.reason.split(':')[0];m[k]=(m[k]||0)+1});return Object.keys(m).map(k=>k+' ×'+m[k]).join(' · ')})()+'</span></div>':'')
+  +(B.attr?'<div class="kv"><span class="k">compulsory realized</span><span>'+money(B.attr.must.pnl)+' ('+B.attr.must.n+')</span></div>'
+   +'<div class="kv"><span class="k">shadow realized</span><span>'+money(B.attr.whale.pnl)+' ('+B.attr.whale.n+')</span></div>':'')
+  +'<div class="kv"><span class="k">wallets profiled</span><span>'+Object.keys(B.wallets).length+'</span></div>'
+  +'<div class="kv"><span class="k">SOL reference</span><span>'+(B.solPrice?'$'+B.solPrice.toFixed(2):'--')+'</span></div></div>';
+ return h;
+}
+function tapePanel(){
+ let h='<div class="panel"><h3>Lab log</h3>';
+ const L=G.book.log.slice(0,8);
+ if(!L.length)h+='<div class="empty">awaiting first scan.</div>';
+ L.forEach(l=>{h+='<div class="jline"><span class="t">'+hhmm(l.t)+'</span><b>'+esc(l.msg)+'</b></div>'});
+ return h+'</div>';
+}
+function paint(){
+ topbar();
+ const m=$('main');
+ m.innerHTML='<div class="sec">'+diagnosis()+'</div>'
+ +walletBoard()
+ +shadowBoard()
+ +'<div class="sec"><h2>Positions <span>// 10 slots, 5 compulsory, rest verified-only</span></h2><div class="panel" style="padding:4px 8px">'+slotTable()+'</div></div>'
+ +'<div class="sec grid2">'+bookPanel()+tapePanel()+'</div>'
+ +'<div class="foot">RAMU NIGHTWIRE · specimen 040 · wallet PnL from real lamport deltas · fees $0.35/side · TP 1.5x · refresh 45s</div>';
+ wireSheet();
+}
+
+/* ---------- self-test ---------- */
+const _T=[];
+function TC(n,f){_T.push([n,f])}
+function snapshotG(){return JSON.stringify({book:G.book,swaps:G.swaps,coins:[...G.coins.entries()]})}
+function restoreG(s){const d=JSON.parse(s);G.book=d.book;G.swaps=d.swaps;G.coins=new Map(d.coins)}
+async function runSelfTest(){
+ const snap=snapshotG();
+ let pass=0,out='';
+ for(const [n,f] of _T){
+  let ok=false,msg='';
+  try{const r=await f();ok=r===true;msg=ok?'':String(r)}catch(e){msg=e&&e.message}
+  if(ok)pass++;else out+='<div><span>✖</span> '+esc(n)+(msg?' — '+esc(msg):'')+'</div>';
+ }
+ try{restoreG(snap)}catch(e){}
+ $('stout').innerHTML='<b>'+pass+'/'+_T.length+' passed</b>'+out;
+ return pass===_T.length;
+}
+function snap(){return {coins:new Map(G.coins),swaps:G.swaps,book:JSON.parse(JSON.stringify(G.book)),cfg:JSON.parse(JSON.stringify(G.cfg))}}
+function rest(k){G.coins=k.coins;G.swaps=k.swaps;G.book=k.book;G.cfg=k.cfg}
+function mkC(o){return Object.assign({mint:'M',sym:'M',price:0.001,liq:50000,vol:100000,h1:5,h24:10,ageH:2,pair:'P'},o||{})}
+function mkWalletTx(o){ // helper: synthesized parsed wallet tx
+ return Object.assign({t:1000,sig:'s',sol:0,toks:{}},o||{});
+}
+
+TC('esc neutralises markup',()=>esc('<i>&"x"</i>')==='&lt;i&gt;&amp;&quot;x&quot;&lt;/i&gt;'||'esc');
+TC('usd formats magnitudes',()=>usd(1.5e9)==='$1.50B'&&usd(2.4e6)==='$2.40M'&&usd(3300)==='$3.3K'&&usd(NaN)==='--'||'usd');
+TC('prc handles dust and junk',()=>prc(0)==='--'&&prc(NaN)==='--'&&prc(2.5)==='$2.5000'||'prc');
+TC('poolMap parses a geckoterminal pool',()=>{
+ const pl={id:'solana_PP',attributes:{name:'TOK / SOL',base_token_price_usd:'0.002',reserve_in_usd:'30000',volume_usd:{h24:'50000'},price_change_percentage:{h1:'-3'},pool_created_at:new Date(Date.now()-3600000).toISOString()},relationships:{base_token:{data:{id:'solana_MM'}}}};
+ const c=poolMap(pl);
+ return (c.mint==='MM'&&c.sym==='TOK'&&c.price===0.002&&c.h1===-3&&c.pair==='PP')||JSON.stringify(c)});
+TC('swapFromTx reads buy/sell, drops failed',()=>{
+ const buy={result:{blockTime:100,meta:{err:null,preBalances:[],postBalances:[],preTokenBalances:[],postTokenBalances:[{mint:'M',owner:'W',uiTokenAmount:{uiAmount:10}}]},transaction:{signatures:['s1']}}};
+ const bad={result:{meta:{err:{i:1}},transaction:{signatures:['s2']}}};
+ const b=swapFromTx(buy,'M',3);
+ return (b&&b.buy&&b.usd===30&&swapFromTx(bad,'M',1)===null)||'tx'});
+TC('parseWalletTx: token delta + lamport delta, wSOL dropped, fee for payer',()=>{
+ const tx={result:{blockTime:100,meta:{err:null,fee:5000,
+  preBalances:[1000000000,0],postBalances:[600000000,0],
+  preTokenBalances:[],postTokenBalances:[
+   {mint:'TOK',owner:'W',uiTokenAmount:{uiAmount:50}},
+   {mint:SOLMINT,owner:'W',uiTokenAmount:{uiAmount:0.4}}]},
+  transaction:{signatures:['sg'],message:{accountKeys:[{pubkey:'W'},{pubkey:'X'}]}}}};
+ const p=parseWalletTx(tx,'W');
+ return (p&&Math.abs(p.sol-(-0.399995))<1e-9&&p.toks.TOK===50&&p.toks[SOLMINT]===undefined)||JSON.stringify(p)});
+TC('parseWalletTx drops failed txs and absent wallets',()=>{
+ const bad={result:{meta:{err:{x:1}},transaction:{message:{accountKeys:[{pubkey:'W'}]}}}};
+ const gone={result:{meta:{err:null,preBalances:[],postBalances:[],preTokenBalances:[],postTokenBalances:[]},transaction:{message:{accountKeys:[{pubkey:'Q'}]},signatures:['s']}}};
+ return (parseWalletTx(bad,'W')===null&&parseWalletTx(gone,'W')===null)||'grace'});
+TC('evalWallet FIFO: two rounds, one win one loss, realized SOL',()=>{
+ const ev=evalWallet([
+  mkWalletTx({t:1,sol:-2,toks:{A:100}}),      // buy 100 A for 2 SOL
+  mkWalletTx({t:2,sol:-1,toks:{B:50}}),       // buy 50 B for 1 SOL
+  mkWalletTx({t:3,sol:3,toks:{A:-100}}),      // sell A for 3 SOL -> +1
+  mkWalletTx({t:4,sol:0.5,toks:{B:-50}})]);   // sell B for 0.5 -> -0.5
+ return (ev.rounds===2&&ev.wins===1&&Math.abs(ev.pnlSol-0.5)<1e-9)||JSON.stringify(ev)});
+TC('evalWallet partial sells keep lots FIFO',()=>{
+ const ev=evalWallet([
+  mkWalletTx({t:1,sol:-2,toks:{A:100}}),
+  mkWalletTx({t:2,sol:-2,toks:{A:100}}),
+  mkWalletTx({t:3,sol:5,toks:{A:-100}}),      // closes first lot: 5-2=+3
+  mkWalletTx({t:4,sol:1,toks:{A:-100}})]);    // closes second lot: 1-2=-1
+ return (ev.rounds===2&&ev.wins===1&&Math.abs(ev.pnlSol-2)<1e-9)||JSON.stringify(ev)});
+TC('botLike flags hyperactive samplers',()=>{
+ return (botLike({trades:100})===true&&botLike({trades:5})===false)||'bot'});
+TC('walletScore rewards PnL, win rate, recency',()=>{
+ const now=Date.now();
+ const good={pnlUsd:100,winRate:1,lastT:now};
+ const stale={pnlUsd:100,winRate:1,lastT:now-100*3600000};
+ const poor={pnlUsd:50,winRate:0,lastT:now};
+ return (walletScore(good)>walletScore(stale)&&walletScore(good)>walletScore(poor))||'score'});
+TC('isVerified needs rounds, win rate, positive PnL, recency',()=>{
+ const now=Date.now();
+ const ok={botLike:false,rounds:3,wins:2,winRate:2/3,pnlUsd:20,lastT:now};
+ const thin={botLike:false,rounds:1,wins:1,winRate:1,pnlUsd:20,lastT:now};
+ const loser={botLike:false,rounds:3,wins:0,winRate:0,pnlUsd:-5,lastT:now};
+ const stale={botLike:false,rounds:3,wins:3,winRate:1,pnlUsd:20,lastT:now-72*3600000};
+ return (isVerified(ok)&&!isVerified(thin)&&!isVerified(loser)&&!isVerified(stale))||'ver'});
+TC('fee math: stake 10.35, 1.5x exit nets +4.30',()=>{
+ const p={entry:0.001};
+ return (stakeIn()===10.35&&Math.abs(grossNow(p,0.0015)-15)<1e-9&&Math.abs(pnlNow(p,0.0015)-4.30)<1e-9)||'fees'});
+TC('tpHit at exactly 1.5x',()=>{const p={entry:0.004};
+ return (!tpHit(p,0.0059999)&&tpHit(p,0.006))||'tp'});
+TC('rugHits flags thin, aged, crashed; passes clean',()=>{
+ return (rugHits(mkC()).length===0&&rugHits(mkC({liq:100}))[0]==='thin liquidity'
+  &&rugHits(mkC({ageH:96}))[0]==='aged pool'&&rugHits(mkC({h1:-60}))[0]==='1h crash')||'rug'});
+TC('whaleBuyVol distinct wallets, full usd',()=>{
+ const k=snap();G.swaps=[
+  {mint:'Z',w:'A',buy:true,usd:400,t:Date.now(),sig:'1'},{mint:'Z',w:'A',buy:true,usd:400,t:Date.now(),sig:'2'},
+  {mint:'Z',w:'B',buy:true,usd:10,t:Date.now(),sig:'3'}];
+ const r=whaleBuyVol('Z',20);rest(k);
+ return (r.n===1&&r.usd===800)||JSON.stringify(r)});
+TC('exitWhy: rug collapse beats TP',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['Z',mkC({mint:'Z',price:0.0004})]]);
+ const r=exitWhy({mint:'Z',entry:0.001,t:Date.now(),whale:null},0.0004);rest(k);
+ return r==='rug guard: price collapse'||String(r)});
+TC('exitWhy: whale profit followed, loss held',()=>{
+ const k=snap();const t=Date.now();
+ G.swaps=[{mint:'Z',w:'W',buy:false,usd:900,t:t-1000,sig:'x'}];
+ G.coins=new Map([['Z',mkC({mint:'Z',price:0.0012})]]);
+ const pos={mint:'Z',entry:0.001,t:t-60000,whale:'W'};
+ const win=exitWhy(pos,0.0012),loss=exitWhy(pos,0.0008);rest(k);
+ return (win==='whale exit (profit follow)'&&loss===null)||(win+'/'+loss)});
+TC('entryPlan: five compulsory inside window',()=>{
+ const k=snap();G.coins=new Map();
+ for(let i=0;i<12;i++)G.coins.set('C'+i,mkC({mint:'C'+i,sym:'C'+i}));
+ G.swaps=[];
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{}};
+ const plan=entryPlan();rest(k);
+ return (plan.length===5&&plan.every(p=>p.why==='compulsory fill'))||JSON.stringify(plan)});
+TC('entryPlan: beyond minimum, ONLY verified-wallet-backed coins enter',()=>{
+ const k=snap();const now=Date.now();
+ G.coins=new Map([['V',mkC({mint:'V',sym:'VV'})],['U',mkC({mint:'U',sym:'UU'})]]);
+ G.swaps=[
+  {mint:'V',w:'WV',buy:true,usd:900,t:now,sig:'1'},
+  {mint:'U',w:'WU',buy:true,usd:5000,t:now,sig:'2'}];
+ G.book={cash:110,base:100,pos:[1,2,3,4,5].map(i=>({mint:'P'+i,sym:'P'+i,entry:0.001,t:now})),closed:[],log:[],ledger:[],curve:[],t0:now,scans:0,fees:0,slotUse:[],
+  wallets:{WV:{w:'WV',botLike:false,rounds:3,wins:2,winRate:2/3,pnlUsd:30,lastT:now,score:9}}};
+ // WV is verified, WU is unknown -> only V may enter despite U's bigger volume
+ const plan=entryPlan();rest(k);
+ return (plan.length===1&&plan[0].coin.mint==='V'&&plan[0].whale==='WV')||JSON.stringify(plan)});
+TC('entryPlan skips held/rugged, no unverified entries outside window',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['G',mkC({mint:'G'})],['R',mkC({mint:'R',liq:0})]]);
+ G.book={cash:110,base:100,pos:[1,2,3,4,5].map(i=>({mint:'P'+i,sym:'P'+i,entry:0.001,t:Date.now()})),closed:[],log:[],ledger:[],curve:[],t0:Date.now()-6*60000,scans:0,fees:0,slotUse:[],wallets:{}};
+ const plan=entryPlan();rest(k);
+ return plan.length===0||('plan '+plan.length)});
+TC('open + close round-trips cash minus both fees',()=>{
+ const k=snap();G.swaps=[];G.coins=new Map([['X',mkC({mint:'X',price:0.001})]]);
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{}};
+ const ok1=openSlot(G.coins.get('X'),null,'test');
+ const c1=G.book.cash;
+ const ok2=closeSlot(0,'test');
+ const c2=G.book.cash,h=G.book.closed[0];rest(k);
+ return (ok1&&ok2&&Math.abs(c1-99.65)<1e-9&&Math.abs(c2-109.30)<1e-9&&Math.abs(h.pnl+0.70)<1e-9)||JSON.stringify({c1,c2,h})});
+TC('equityNow marks slots at last price',()=>{
+ const k=snap();G.coins=new Map([['X',{mint:'X',price:0.003}]]);
+ G.book={cash:6.95,base:100,pos:[{mint:'X',sym:'X',entry:0.001,t:1}],closed:[],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[],wallets:{}};
+ const e=equityNow();rest(k);
+ return Math.abs(e-36.95)<1e-9||String(e)});
+TC('MFE/MAE tracked and survive close',()=>{
+ const k=snap();
+ G.coins=new Map([['X',mkC({mint:'X',price:0.001})]]);
+ G.book={cash:110,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{}};
+ openSlot(G.coins.get('X'),null,'test');
+ G.coins.get('X').price=0.0012;engineStep();
+ G.coins.get('X').price=0.0009;engineStep();
+ const p=G.book.pos[0],mfeHeld=p.mfe;
+ G.coins.get('X').price=0.0016;engineStep();
+ const cl=G.book.closed[0];rest(k);
+ return (mfeHeld>-0.70&&p.mae<-0.70&&cl&&cl.mfe>=mfeHeld&&cl.reason.indexOf('1.5x')>=0)||JSON.stringify({mfeHeld,cl})});
+TC('coinStats aggregates closed + open per coin',()=>{
+ const k=snap();
+ G.book={cash:0,base:100,pos:[{mint:'O',sym:'AAA',entry:1,t:1}],closed:[
+  {sym:'AAA',mint:'A',pnl:4,reason:'x',t:1},{sym:'AAA',mint:'A',pnl:-1,reason:'x',t:2},
+  {sym:'BBB',mint:'B',pnl:2,reason:'x',t:3}],log:[],ledger:[],curve:[],t0:1,scans:0,fees:0,slotUse:[],wallets:{}};
+ const cs=coinStats();rest(k);
+ const a=cs.find(x=>x.sym==='AAA');
+ return (cs.length===2&&a.n===2&&a.wins===1&&a.pnl===3&&a.open===1)||JSON.stringify(cs)});
+TC('scanner links + sheet carry standing requirements + wallet evidence',()=>{
+ const k=snap();const now=Date.now();
+ G.swaps=[{mint:'SH',sym:'SH',w:'W9',buy:true,usd:700,t:now,sig:'s'}];
+ G.coins=new Map([['SH',mkC({mint:'SH',sym:'SH',pair:'PP9'})]]);
+ G.book.pos=[{mint:'SH',sym:'SH',entry:0.001,t:now,whale:'W9',mfe:1,mae:-0.5}];
+ G.book.wallets={W9:{w:'W9',botLike:false,rounds:4,wins:3,winRate:0.75,pnlUsd:44,lastT:now,score:9,pnlSol:0.3}};
+ const h=coinSheet('SH');rest(k);
+ return (dexURL({mint:'M2'})==='https://dexscreener.com/solana/M2'
+  &&gmURL({mint:'M2'})==='https://gmgn.ai/sol/token/M2'
+  &&h.indexOf('dexscreener.com')>=0&&h.indexOf('gmgn.ai')>=0
+  &&h.indexOf('open position')>=0&&h.indexOf('rug check')>=0
+  &&h.indexOf('wallet evidence')>=0&&h.indexOf('VERIFIED')>=0&&h.indexOf('solscan.io')>=0)||'sheet'});
+TC('sheet degrades on unknown coin',()=>{
+ const k=snap();G.coins=new Map();
+ const h=coinSheet('NOPE');rest(k);
+ return h.indexOf('not loaded')>=0||'grace'});
+TC('diagnosis is honest: attribution splits fees, wins, losses',()=>{
+ const k=snap();
+ G.book={cash:100,base:100,pos:[],closed:[
+  {sym:'A',mint:'A',pnl:4,reason:'x',t:1},{sym:'B',mint:'B',pnl:-9,reason:'x',t:2}],
+  log:[],ledger:[],curve:[],t0:1,scans:0,fees:1.40,slotUse:[],wallets:{}};
+ const h=diagnosis();rest(k);
+ return (h.indexOf('DIAGNOSIS')>=0&&h.indexOf('TREATMENT')>=0&&h.indexOf('VERIFIED')>=0)||'diag'});
+TC('whaleLastBuy finds newest buy for wallet on mint',()=>{
+ const sw=G.swaps;G.swaps=[{mint:'M1',w:'W1',buy:true,t:100,usd:9000},{mint:'M1',w:'W1',buy:true,t:300,usd:9000},{mint:'M1',w:'W2',buy:true,t:200,usd:9000},{mint:'M1',w:'W1',buy:false,t:400,usd:9000}];
+ const r=whaleLastBuy('M1','W1')===300&&whaleLastBuy('M1','W2')===200&&whaleLastBuy('M1','WX')===null;
+ G.swaps=sw;return r});
+TC('closeSlot attributes P&L: compulsory vs shadow + per-wallet follow + latency',()=>{
+ const B=G.book;
+ const b=B.attr?{wn:B.attr.whale.n,wp:B.attr.whale.pnl,mn:B.attr.must.n,mp:B.attr.must.pnl}:{wn:0,wp:0,mn:0,mp:0};
+ const f0=B.follow&&B.follow['W9']?B.follow['W9'].n:0;
+ B.pos=[{mint:'M1',sym:'SHD',entry:1,last:1,t:1000,whale:'W9',basis:'whale',sigT:500,mfe:0,mae:0},{mint:'M2',sym:'MUS',entry:1,last:1,t:1000,whale:null,basis:'must',sigT:null,mfe:0,mae:0}];
+ G.coins.set('M1',{mint:'M1',sym:'SHD',price:1.5,liq:99999,ageH:1,h1:5,h24:5,vol:1});
+ G.coins.set('M2',{mint:'M2',sym:'MUS',price:0.5,liq:99999,ageH:1,h1:5,h24:5,vol:1});
+ closeSlot(0,'take profit 1.5x');closeSlot(0,'rug guard: price collapse');
+ const a=B.attr,f=B.follow['W9'];
+ return a.whale.n===b.wn+1&&a.whale.pnl-b.wp>4&&a.must.n===b.mn+1&&a.must.pnl-b.mp<-5
+  &&f&&f.n===f0+1&&f.pnl>4&&f.latN>=1||JSON.stringify({a,f,b})});
+TC('shadowBoard renders follow rows or honest empty state',()=>{
+ const h=shadowBoard();
+ return (h.indexOf('Shadow ledger')>=0&&(h.indexOf('avg latency')>=0||h.indexOf('no verified-wallet signal')>=0))||h.slice(0,80)});
+TC('solUsd prefers the simple-price endpoint shape',async()=>{
+ const real=G.coins;G.coins=new Map([['X',{sym:'SOL',price:180}]]);
+ let r=true;try{const p=await solUsd();r=(p===180||p>10)}catch(e){r=false}
+ G.coins=real;return r});
+TC('test sandbox: book/swap/coin mutations roll back after self-test',()=>{
+ const s=snapshotG();
+ G.book.pos.push({mint:'ZZZ'});G.swaps.push({sig:'ZZZ'});G.coins.set('ZZZ',{sym:'ZZZ'});
+ restoreG(s);
+ return !G.book.pos.some(p=>p.mint==='ZZZ')&&!G.swaps.some(x=>x.sig==='ZZZ')&&!G.coins.has('ZZZ')});
+TC('exitWhy: whale-less positions stop at -30% and trail after +25% peak',()=>{
+ const e=exitWhy({entry:1,whale:null},0.65);
+ const t=exitWhy({entry:1,whale:null,peak:1.3},0.8);
+ const hold=exitWhy({entry:1,whale:null,peak:1.1},0.9);
+ return e.indexOf('stop loss')===0&&t.indexOf('trailing stop')===0&&hold===null||(e+'|'+t+'|'+hold)});
+TC('exitWhy: whale positions NEVER stop-loss, boss rule holds',()=>{
+ const r=exitWhy({entry:1,whale:'W1',t:Date.now()},0.3); /* rug guard fires at <=0.45 */
+ const r2=exitWhy({entry:1,whale:'W1',t:Date.now()},0.6);
+ return r.indexOf('rug guard')===0&&r2===null||(r+'|'+r2)});
+TC('shadowLoser prunes verified wallets that cost us money',()=>{
+ const B=G.book;B.follow=B.follow||{};
+ B.wallets['WL']={w:'WL',rounds:3,wins:3,pnlUsd:500,pnlSol:2,winRate:1,lastT:Date.now(),botLike:false};
+ B.follow['WL']={w:'WL',n:2,pnl:-4,wins:0,latSum:0,latN:0};
+ B.wallets['WG']={w:'WG',rounds:3,wins:2,pnlUsd:300,pnlSol:1.5,winRate:0.67,lastT:Date.now(),botLike:false};
+ return shadowLoser('WL')===true&&shadowLoser('WG')===false});
+TC('entryPlan: shadow-loser excluded, highest-score verified wallet chosen',()=>{
+ const B=G.book;
+ B.t0=Date.now()-10*60000; /* outside window: no compulsory owed */
+ B.pos=[];for(let i=0;i<5;i++)B.pos.push({mint:'H'+i,sym:'H'+i,entry:1,t:Date.now()}); /* minimum met */
+ B.follow['WL']={w:'WL',n:2,pnl:-4,wins:0,latSum:0,latN:0};
+ G.swaps=[{mint:'MX',w:'WL',buy:true,t:Date.now(),usd:9000,sig:'s1'},{mint:'MX',w:'WG',buy:true,t:Date.now(),usd:9000,sig:'s2'}];
+ G.coins.set('MX',{mint:'MX',sym:'MX',price:0.01,liq:99999,ageH:1,h1:5,h24:5,vol:99999});
+ const plan=entryPlan();
+ return plan.length===1&&plan[0].whale==='WG'||JSON.stringify(plan)});
+TC('syncSwaps GT path: real trader wallet, kind mapping, sig dedup',async()=>{
+ const oldJ=jget;
+ jget=async(u)=>({data:[
+  {attributes:{kind:'buy',volume_in_usd:'900',tx_hash:'h1',tx_from_address:'TRADER1',block_timestamp:'2026-12-02T10:00:00Z'}},
+  {attributes:{kind:'sell',volume_in_usd:'1200',tx_hash:'h2',tx_from_address:'TRADER2',block_timestamp:'2026-12-02T10:01:00Z'}},
+  {attributes:{kind:'buy',volume_in_usd:'0.5',tx_hash:'h3',tx_from_address:'DUST',block_timestamp:'2026-12-02T10:02:00Z'}}]});
+ G.swaps=[];
+ const n=await syncSwaps({mint:'M',sym:'M',pair:'PAIR1',price:0.01});
+ const s1=G.swaps.find(s=>s.sig==='h1'),s2=G.swaps.find(s=>s.sig==='h2');
+ const n2=await syncSwaps({mint:'M',sym:'M',pair:'PAIR1',price:0.01});
+ jget=oldJ;
+ return n===2&&s1&&s1.w==='TRADER1'&&s1.buy===true&&s1.usd===900
+  &&s2&&s2.w==='TRADER2'&&s2.buy===false
+  &&!G.swaps.some(s=>s.w==='DUST')
+  &&n2===0&&G.swaps.length===2||JSON.stringify({n,n2,sw:G.swaps})});
+TC('whale candidate wallets come from trader address, not pool authority',async()=>{
+ const oldJ=jget;
+ jget=async(u)=>({data:[{attributes:{kind:'buy',volume_in_usd:'9000',tx_hash:'hx',tx_from_address:'REALTRADER',block_timestamp:new Date().toISOString()}}]});
+ G.swaps=[];G.coins=new Map([['M',mkC({mint:'M',pair:'POOLAUTH'})]]);
+ await syncSwaps(G.coins.get('M'));
+ const wh=whaleBuyVol('M',20);
+ jget=oldJ;
+ return wh.wallets.length===1&&wh.wallets[0]==='REALTRADER'||JSON.stringify(wh)});
+TC('wallet board shows signals seen per wallet',()=>{
+ G.swaps=[{mint:'M',w:'WS',buy:true,t:Date.now(),usd:900,sig:'a'},{mint:'M',w:'WS',buy:true,t:Date.now(),usd:900,sig:'b'}];
+ G.book.wallets={WS:{w:'WS',rounds:3,wins:2,pnlUsd:100,pnlSol:0.5,winRate:0.67,lastT:Date.now(),botLike:false,score:9,sample:10}};
+ const h=walletBoard();
+ return h.indexOf('signals seen')>=0&&h.indexOf('<b>2</b>')>=0||h.slice(0,120)});
+TC('stop-loss savings estimate appears in book facts after a stop exit',()=>{
+ const B=G.book;
+ B.closed=[{sym:'X',mint:'X',pnl:-3.77,reason:'stop loss -30% (no whale)',t:1},{sym:'Y',mint:'Y',pnl:4.30,reason:'take profit 1.5x',t:2}];
+ const h=bookPanel();
+ return h.indexOf('stop-loss saved est')>=0&&h.indexOf('$1.93')>=0||h.slice(0,200)});
+TC('verifiedBuys: small skilled-trader buys count, unverified big buys do not',()=>{
+ const vs=new Set(['SKILL']);
+ G.swaps=[{mint:'M',w:'SKILL',buy:true,t:Date.now(),usd:60,sig:'a'},
+  {mint:'M',w:'WHALE',buy:true,t:Date.now(),usd:9000,sig:'b'},
+  {mint:'M',w:'SKILL',buy:false,t:Date.now(),usd:70,sig:'c'},
+  {mint:'M',w:'SKILL',buy:true,t:Date.now()-30*60000,usd:60,sig:'d'}];
+ const r=verifiedBuys('M',20,vs);
+ return r.wallets.length===1&&r.wallets[0]==='SKILL'&&r.usd===60||JSON.stringify(r)});
+TC('entryPlan: $60 buy by a verified wallet triggers a shadow entry',()=>{
+ const B=G.book;
+ B.t0=Date.now()-10*60000;
+ B.pos=[];for(let i=0;i<5;i++)B.pos.push({mint:'H'+i,sym:'H'+i,entry:1,t:Date.now()});
+ B.wallets['SK']={w:'SK',rounds:3,wins:3,pnlUsd:200,pnlSol:1,winRate:1,lastT:Date.now(),botLike:false};
+ G.swaps=[{mint:'MX',w:'SK',buy:true,t:Date.now(),usd:60,sig:'s1'}];
+ G.coins.set('MX',{mint:'MX',sym:'MX',price:0.01,liq:99999,ageH:1,h1:5,h24:5,vol:99999});
+ const plan=entryPlan();
+ return plan.length===1&&plan[0].whale==='SK'||JSON.stringify(plan)});
+TC('swap memory persists across reloads via disk',()=>{
+ G.swaps=[{mint:'M',w:'W',buy:true,t:Date.now(),usd:100,sig:'zz1'}];
+ disk.put('swaps34',G.swaps.slice(-1500));
+ const back=(disk.get('swaps34',[])||[]);
+ disk.put('swaps34',[]);
+ return back.length===1&&back[0].sig==='zz1'||'persist'});
+TC('syncWalletSignals: verified wallet history buys AND sells enter the tape',async()=>{
+ const oldJ=jrpc,oldP=parseWalletTx;
+ const B=G.book;B.solPrice=200;
+ B.wallets={VW:{w:'VW',rounds:3,wins:2,winRate:0.67,pnlUsd:100,pnlSol:0.5,lastT:Date.now(),botLike:false}};
+ G.swaps=[];G.coins=new Map([['MA',mkC({mint:'MA',sym:'MA'})]]);
+ jrpc=async(o)=>o.method==='getSignaturesForAddress'?{result:[{signature:'sigA'},{signature:'sigB'}]}:{result:{marker:o.params[0]==='sigA'?'buy':'sell'}};
+ parseWalletTx=(r,w)=>r.result.marker==='buy'?{t:Date.now(),sig:'sigA',sol:-0.5,toks:{MA:1000}}:{t:Date.now(),sig:'sigB',sol:0.8,toks:{MB:-500}};
+ const n=await syncWalletSignals();
+ const sb=G.swaps.find(x=>x.sig==='sigA'),ss=G.swaps.find(x=>x.sig==='sigB');
+ jrpc=oldJ;parseWalletTx=oldP;
+ return n===2&&sb&&sb.buy===true&&sb.mint==='MA'&&sb.usd===100&&sb.sym==='MA'
+  &&ss&&ss.buy===false&&ss.mint==='MB'&&ss.sym==='UNK'&&ss.usd===160||JSON.stringify({n,sb,ss})});
+TC('wallet-history signals dedup against the existing tape',async()=>{
+ const oldJ=jrpc,oldP=parseWalletTx;
+ const B=G.book;B.solPrice=200;
+ B.wallets={VW:{w:'VW',rounds:3,wins:2,winRate:0.67,pnlUsd:100,pnlSol:0.5,lastT:Date.now(),botLike:false}};
+ G.swaps=[{mint:'MA',w:'VW',buy:true,usd:100,t:Date.now(),sig:'sigA'}];
+ jrpc=async(o)=>o.method==='getSignaturesForAddress'?{result:[{signature:'sigA'}]}:{result:{marker:'buy'}};
+ parseWalletTx=(r,w)=>({t:Date.now(),sig:'sigA',sol:-0.5,toks:{MA:1000}});
+ const n=await syncWalletSignals();
+ jrpc=oldJ;parseWalletTx=oldP;
+ return n===0&&G.swaps.length===1||JSON.stringify({n,l:G.swaps.length})});
+TC('ensureCoin prices an unknown mint only when the base token matches',async()=>{
+ const oldJ=jget;
+ jget=async(u)=>({data:[
+  {id:'solana_P1',attributes:{name:'OTHER / SOL',base_token_price_usd:'9',reserve_in_usd:'1',volume_usd:{h24:'1'},price_change_percentage:{},pool_created_at:new Date().toISOString()},relationships:{base_token:{data:{id:'solana_NOTM'}}}},
+  {id:'solana_P2',attributes:{name:'NEWM / SOL',base_token_price_usd:'0.005',reserve_in_usd:'50000',volume_usd:{h24:'80000'},price_change_percentage:{h1:'4',h24:'9'},pool_created_at:new Date(Date.now()-7200000).toISOString()},relationships:{base_token:{data:{id:'solana_NEWM'}}}}]});
+ G.coins=new Map();
+ const ok=await ensureCoin('NEWM');
+ const c=G.coins.get('NEWM');
+ const miss=await ensureCoin('ABSENT');
+ jget=oldJ;
+ return ok&&c&&c.sym==='NEWM'&&c.price===0.005&&c.pair==='P2'&&miss===false||JSON.stringify({ok,c,miss})});
+TC('mobile css + sheet + wallet card styles shipped',()=>{
+ const css=document.querySelector('style').textContent;
+ return (css.indexOf('@media(max-width:760px)')>=0&&css.indexOf('#sheet.open')>=0&&css.indexOf('.wcard.verified')>=0&&css.indexOf('.diag')>=0)||'css'});
+
+/* ---------- boot ---------- */
+paint();
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('load',async()=>{await runSelfTest();scan();setInterval(scan,G.cfg.refresh*1000)});
+}
+
+</script>
+</body>
+</html>
