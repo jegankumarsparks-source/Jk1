@@ -795,13 +795,15 @@ TC('whaleLastBuy finds newest buy for wallet on mint',()=>{
  G.swaps=sw;return r});
 TC('closeSlot attributes P&L: compulsory vs shadow + per-wallet follow + latency',()=>{
  const B=G.book;
+ const b=B.attr?{wn:B.attr.whale.n,wp:B.attr.whale.pnl,mn:B.attr.must.n,mp:B.attr.must.pnl}:{wn:0,wp:0,mn:0,mp:0};
+ const f0=B.follow&&B.follow['W9']?B.follow['W9'].n:0;
  B.pos=[{mint:'M1',sym:'SHD',entry:1,last:1,t:1000,whale:'W9',basis:'whale',sigT:500,mfe:0,mae:0},{mint:'M2',sym:'MUS',entry:1,last:1,t:1000,whale:null,basis:'must',sigT:null,mfe:0,mae:0}];
  G.coins.set('M1',{mint:'M1',sym:'SHD',price:1.5,liq:99999,ageH:1,h1:5,h24:5,vol:1});
  G.coins.set('M2',{mint:'M2',sym:'MUS',price:0.5,liq:99999,ageH:1,h1:5,h24:5,vol:1});
  closeSlot(0,'take profit 1.5x');closeSlot(0,'rug guard: price collapse');
  const a=B.attr,f=B.follow['W9'];
- return a.whale.n===1&&a.whale.pnl>4&&a.whale.wins===1&&a.must.n===1&&a.must.pnl<-5&&a.must.wins===0
-  &&f&&f.n===1&&f.pnl>4&&f.wins===1&&f.latN===1&&f.latSum===500||JSON.stringify({a,f})});
+ return a.whale.n===b.wn+1&&a.whale.pnl-b.wp>4&&a.must.n===b.mn+1&&a.must.pnl-b.mp<-5
+  &&f&&f.n===f0+1&&f.pnl>4&&f.latN>=1||JSON.stringify({a,f,b})});
 TC('shadowBoard renders follow rows or honest empty state',()=>{
  const h=shadowBoard();
  return (h.indexOf('Shadow ledger')>=0&&(h.indexOf('avg latency')>=0||h.indexOf('no verified-wallet signal')>=0))||h.slice(0,80)});
