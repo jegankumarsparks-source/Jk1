@@ -758,6 +758,7 @@ async function runSelfTest(){
  const _rf=jrpc,_jg=jget,_sl=sleep,_ls=localStorage.getItem(LSK+':book1');
  sleep=()=>Promise.resolve();
  const snap=JSON.parse(JSON.stringify(G.book));const snapT=G.book.t0;
+ const snapC=[...G.creators.entries()]; /* v006: tests must not wipe live creator intel */
  const m1='mockMint111111111111111111111111',m2='mockMint222222222222222222222222';
  G.__testing=true;
  const mockRpc=(body)=>{const m=body.method;
@@ -1042,6 +1043,7 @@ async function runSelfTest(){
  /* restore */
  jrpc=_rf;jget=_jg;sleep=_sl;
  G.book=JSON.parse(JSON.stringify(snap));G.book.t0=snapT;G.__testing=false;
+ G.creators.clear();snapC.forEach(([k,v])=>G.creators.set(k,v));
  if(_ls){try{localStorage.setItem(LSK+':book1',_ls)}catch(e){}}
  $('stout').innerHTML='<b>'+pass+'/'+(pass+fail)+' passed</b><br><small>'+out.join('<br>')+'</small>';
  return fail===0;
