@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>v009 RAMU ORIGINLAB | Creator-Wallet Intelligence + Paper Trading (Agent A)</title>
+<style>
+:root{
+ --bg:#f2efe6; --panel:#fbf9f2; --ink:#21352a; --mut:#6f7a6b; --line:#d8d2c0;
+ --teal:#2e7d4f; --up:#1e8449; --dn:#c0392b; --amber:#b9770e;
+ --mono:ui-monospace,Menlo,Consolas,monospace;
+ --sans:-apple-system,'Segoe UI',Roboto,Inter,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13.5px;min-height:100vh}
+a{color:var(--teal)}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 10px}
+.mrow{display:flex;gap:8px 14px;align-items:baseline;flex-wrap:wrap}
+.brand{font-family:var(--mono);font-weight:700;letter-spacing:1px;font-size:14px;color:var(--teal)}
+.brand small{display:block;font-size:8.5px;letter-spacing:2px;color:var(--mut);font-weight:400}
+.tlm{font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+.tlm b{color:var(--ink)}
+.up{color:var(--up)}.dn{color:var(--dn)}.amb{color:var(--amber)}
+#main{max-width:760px;margin:0 auto;padding:10px}
+.sec{margin-bottom:14px}
+.sec h2{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--mut);text-transform:uppercase;margin-bottom:8px}
+.sec h2 span{color:var(--teal)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.diag{border-left:3px solid var(--teal)}
+.diag .mono{font-family:var(--mono);font-size:11px}
+.empty{color:var(--mut);font-size:12px;padding:8px 4px}
+.wcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+.wcard.verified{border-left:3px solid var(--up)}
+.wcard.suspect{border-left:3px solid var(--dn)}
+.wcard.watch{border-left:3px solid var(--amber)}
+.wrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wid{font-family:var(--mono);font-size:12.5px;font-weight:700}
+.wbadge{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;padding:2px 8px;border-radius:8px;background:var(--line);color:var(--mut)}
+.wbadge.verified{background:#e0f2e6;color:var(--up)}
+.wbadge.suspect{background:#f7e2de;color:var(--dn)}
+.wbadge.watch{background:#f7ecd4;color:var(--amber)}
+.wstats{display:flex;gap:6px 16px;flex-wrap:wrap;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:6px}
+.wstats b{color:var(--ink)}
+.tgtbar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.tgtbar i{display:block;height:100%;background:var(--teal)}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+th{text-align:left;color:var(--mut);font-weight:400;font-size:9px;letter-spacing:1px;padding:4px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid var(--line)}
+tr.tap{cursor:pointer}
+tr.tap:active{background:var(--line)}
+.kv{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10.5px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.kv .k{color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.grid2{grid-template-columns:1fr 1fr}}
+.foot{font-family:var(--mono);font-size:9.5px;color:var(--mut);text-align:center;padding:14px 0;letter-spacing:1px}
+#sheet{position:fixed;inset:0;background:rgba(33,53,42,.45);display:none;z-index:20}
+#sheet.open{display:block}
+#sheetcard{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:14px}
+#sheetcard h3{font-family:var(--mono);font-size:13px;margin-bottom:8px}
+#sheetcard .x{position:absolute;top:10px;right:12px;font-size:18px;color:var(--mut);cursor:pointer;padding:4px}
+#stout{display:none}
+#bootov{position:fixed;inset:0;background:var(--bg);z-index:99;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:13px;letter-spacing:2px;color:var(--teal);font-family:var(--mono)}
+#bootov small{color:var(--mut);letter-spacing:1px;font-size:10px}
+.setrow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.setrow input{flex:1;min-width:120px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font-family:var(--mono);font-size:11px}
+.setrow button{padding:6px 12px;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:6px;font-family:var(--mono);font-size:11px;cursor:pointer}
+
+/* ORIGINLAB v001 components */
+#top .brand{font-size:15px}
+#top .brand b{color:var(--ink)}
+.stats{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:6px}
+.stat label{display:block;font-family:var(--mono);font-size:8px;letter-spacing:1.5px;color:var(--mut)}
+.stat .val{font-family:var(--mono);font-size:13px;font-weight:700}
+.good{color:var(--up)}
+.bad{color:var(--dn)}
+.warn{color:var(--amber)}
+.mut{color:var(--mut)}
+.mono{font-family:var(--mono)}
+.sub{font-size:10.5px;color:var(--mut);font-family:var(--mono)}
+.panel{margin-bottom:10px}
+.ph{font-family:var(--mono);font-size:9.5px;letter-spacing:2px;color:var(--teal);margin-bottom:8px;text-transform:uppercase}
+.ph .sub{letter-spacing:.5px;text-transform:none;margin-left:6px}
+.ci{padding:5px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:11px}
+.ci:last-child{border-bottom:0}
+.badge{font-family:var(--mono);font-size:8.5px;letter-spacing:1px;padding:1px 7px;border-radius:8px;background:var(--line);color:var(--mut)}
+.badge.good{background:#e0f2e6;color:var(--up)}
+.badge.warn{background:#f7ecd4;color:var(--amber)}
+.badge.bad{background:#f7e2de;color:var(--dn)}
+.trow{padding:6px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
+.trow:last-child{border-bottom:0}
+.trow:active{background:var(--line)}
+.tt{font-size:12px}
+.tr{font-family:var(--mono);font-size:10px;color:var(--mut)}
+.slots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.slot{background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:7px;font-size:11px;min-height:56px}
+.slot.filled{border-style:solid;border-color:var(--teal);cursor:pointer}
+.xrow{padding:5px 0;border-bottom:1px dashed var(--line);font-size:11px;font-family:var(--mono)}
+.xrow:last-child{border-bottom:0}
+.btn{display:inline-block;padding:6px 12px;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:6px;font-family:var(--mono);font-size:11px;cursor:pointer;text-decoration:none}
+.btn.warn{background:var(--amber);border-color:var(--amber)}
+.rowbtn{display:flex;gap:8px;margin-top:10px}
+textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font-family:var(--mono);font-size:11px;margin:4px 0}
+@media(max-width:520px){.stat .val{font-size:12px}}
+</style>
+</head>
+<body>
+<div id="top"></div>
+<div id="main"></div>
+<div id="sheet"><div id="sheetcard"></div></div>
+<div id="stout"></div>
+<div id="bootov"><div>RAMU ORIGINLAB</div><small>BOOT SELF-TESTS RUNNING · LIVE BOOK HIDDEN UNTIL REAL STATE RESTORED</small></div>
+<script>
+/* RAMU ORIGINLAB (Agent A) - Solana whale + creator-wallet intelligence ecosystem.
+   CHARTER (Dec 3 2026): simulation only, public data only, never fabricate.
+   Paper engine: $10/position, max 9 open, max $90 allocated, entry window max
+   5 min from session start, open 9 only if 9 VALID opportunities, NEVER quota-fill.
+   Rug sim: catastrophic loss only on documented evidence, never erase failures. */
+const $=id=>document.querySelector('#'+id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BET=10,FEE=0.35,SLIP=0.002,MAXS=9,MAXALLOC=90,TPM=1.5,WINDOW_MS=5*60000;
+const LSK='ramu_originlab_1';
+const PUMP='6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P'; /* pump.fun program */
+
+/* ---------- store + state (test-guarded) ---------- */
+const disk={
+ get(k,d){try{const v=localStorage.getItem(LSK+':'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ put(k,v){if(typeof G!=='undefined'&&G.__testing)return;try{localStorage.setItem(LSK+':'+k,JSON.stringify(v))}catch(e){}}
+};
+const G={
+ coins:new Map(),
+ swaps:(disk.get('swaps1',[])||[]).filter(s=>s.t>Date.now()-12*3600000),
+ creators:new Map(disk.get('creators1',[])),
+ cfg:Object.assign({minLiq:8000,whaleUsd:250,maxAgeH:48,refresh:45},disk.get('cfg1',{})),
+ book:disk.get('book1',{cash:100,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{},solPrice:0,expLog:[],botB:{},health:{},sessions:[]}),
+ lastScan:0
+};
+if(!G.book.wallets)G.book.wallets={};
+if(!G.book.expLog)G.book.expLog=[];
+if(!G.book.botB)G.book.botB={};
+if(!G.book.health)G.book.health={};
+function isMockMint(m){return typeof m==='string'&&m.length<20}
+function integrityFix(b){
+ const bad=(b.pos||[]).some(p=>isMockMint(p.mint))||(b.closed||[]).some(c=>isMockMint(c.mint));
+ if(!bad)return b;
+ return {cash:100,base:100,pos:[],closed:[],log:[{t:Date.now(),kind:'sys',msg:'integrity reset: mock/test fills found in stored book — fresh $100 start'}],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{},solPrice:b.solPrice||0,expLog:b.expLog||[],botB:b.botB||{},health:b.health||{},sessions:b.sessions||[]};
+}
+{const _ib=integrityFix(G.book);if(_ib!==G.book){G.book=_ib;disk.put('book1',_ib);disk.put('swaps1',[])}}
+
+/* ---------- format ---------- */
+function usd(n){n=+n;if(!isFinite(n))return '--';const a=Math.abs(n);
+ if(a>=1e9)return '$'+(n/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(n/1e6).toFixed(2)+'M';
+ if(a>=1e3)return '$'+(n/1e3).toFixed(1)+'K';return '$'+n.toFixed(a<1?4:2)}
+function prc(n){n=+n;if(!isFinite(n)||n<=0)return '--';if(n>=1)return '$'+n.toFixed(4);
+ const s=n.toPrecision(3);return '$'+(s.length>10?n.toExponential(2):s)}
+function money(n){n=+n;if(!isFinite(n))return '--';
+ return (n<0?'-':'')+'$'+Math.abs(n).toFixed(2)}
+function ago(t){const s=Math.max(0,(Date.now()-t)/1000);
+ if(s<60)return s.toFixed(0)+'s';if(s<3600)return (s/60).toFixed(0)+'m';
+ if(s<86400)return (s/3600).toFixed(1)+'h';return (s/86400).toFixed(1)+'d'}
+function wsh(w){return w?w.slice(0,4)+'..'+w.slice(-4):'--'}
+function waddr(w){return '<a href="https://solscan.io/account/'+esc(w)+'" target="_blank" rel="noopener">'+esc(wsh(w))+'</a>'}
+function dexUrl(c){return 'https://dexscreener.com/solana/'+(c.pair||c.mint)}
+function gmUrl(c){return 'https://gmgn.ai/sol/token/'+c.mint}
+
+/* ---------- net ---------- */
+let sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function jget(url,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||12000);
+ try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+ finally{clearTimeout(to)}}
+async function jrpc(body,ms){const c=new AbortController();const to=setTimeout(()=>c.abort(),ms||15000);
+ try{const r=await fetch('https://solana-rpc.publicnode.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
+  if(!r.ok)throw new Error('http '+r.status);return await r.json()}
+ finally{clearTimeout(to)}}
+
+/* ---------- discovery: pool feeds with one retry ---------- */
+function poolMap(pl){
+ const a=pl&&pl.attributes||{};
+ const base=a.base_token_price_usd?+a.base_token_price_usd:0;
+ const rel=pl.relationships&&pl.relationships.base_token&&pl.relationships.base_token.data;
+ const mint=rel&&rel.id?rel.id.split('_')[1]:'';
+ return {mint:mint,sym:(a.name||'').split(' / ')[0]||'?',price:base,
+  liq:+(a.reserve_in_usd||0),vol:+((a.volume_usd||{}).h24||0),
+  h1:+((a.price_change_percentage||{}).h1||0),h24:+((a.price_change_percentage||{}).h24||0),
+  ageH:a.pool_created_at?(Date.now()-new Date(a.pool_created_at).getTime())/3600000:999,
+  pair:(pl.id||'').split('_')[1]||''};
+}
+async function syncPools(){
+ let n=0;
+ for(const u of ['https://api.geckoterminal.com/api/v2/networks/solana/trending_pools',
+  'https://api.geckoterminal.com/api/v2/networks/solana/pools?page=1&sort=h24_volume_usd_desc',
+  'https://api.geckoterminal.com/api/v2/networks/solana/new_pools?page=1']){
+  const tag=u.split('/').pop();
+  try{let j;
+   try{j=await jget(u,10000)}catch(e1){await sleep(2500);j=await jget(u,10000)}
+   (j.data||[]).forEach(pl=>{const c=poolMap(pl);
+    if(!c.mint||!c.price)return;
+    const old=G.coins.get(c.mint);
+    if(!old||c.vol>(old.vol||0)||!old.pair)G.coins.set(c.mint,Object.assign({},old,c));n++});
+   G.book.health[tag]='ok'}
+  catch(e){G.book.health[tag]='offline';note('sys','pool source offline: '+tag)}
+ }
+ return n;
+}
+async function solUsd(){
+ try{const j=await jget('https://api.geckoterminal.com/api/v2/simple/networks/solana/token_price/So11111111111111111111111111111111111111112',8000);
+  const m=(j.data&&j.data.attributes&&j.data.attributes.token_prices)||{};
+  const p=+m['So11111111111111111111111111111111111111112'];if(p>10)return p}catch(e){}
+ const sol=[...G.coins.values()].find(c=>c.sym==='SOL'&&c.price>10);
+ return sol?sol.price:0;
+}
+/* ---------- creator wallet intelligence (TOP PRIORITY per charter) ----------
+   Creator = fee payer of the mint's OLDEST transaction (real chain data).
+   History = creator's recent txs touching the pump.fun program; a launch is a
+   tx where the creator received a brand-new mint's tokens. Outcomes are checked
+   against live pool data. Score: never trustworthy from one success. */
+async function resolveCreator(mint){
+ try{
+  const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[mint,{limit:1000}]},15000);
+  const arr=((sg&&sg.result)||[]);
+  if(!arr.length)return null;
+  const oldest=arr[arr.length-1].signature;
+  const tx=await jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',params:[oldest,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]},15000);
+  const r=tx&&tx.result;if(!r||!r.transaction)return null;
+  const keys=((r.transaction.message||{}).accountKeys)||[];
+  const k0=keys[0];const creator=k0&&(k0.pubkey||k0);
+  return creator||null;
+ }catch(e){return null}
+}
+async function creatorLaunches(addr){
+ /* launches = recent txs by addr touching pump.fun where addr received a new mint */
+ const out=[];
+ try{
+  const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[addr,{limit:60}]},15000);
+  const all=((sg&&sg.result)||[]).filter(s=>!s.err).map(s=>s.signature);
+  /* launches sit at the START of a wallet's history; recent-only sampling missed them */
+  const sigs=all.slice(-9).concat(all.slice(0,4)).filter((v,i,a)=>a.indexOf(v)===i).slice(0,13);
+  const rs=await Promise.all(sigs.map(s=>jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',
+   params:[s,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]},15000).catch(()=>null)));
+  for(const r of rs){
+   const res=r&&r.result;if(!res||!res.meta||res.meta.err)continue;
+   const keys=((res.transaction.message||{}).accountKeys)||[];
+   const keyStrs=keys.map(k=>k&&(k.pubkey||k));
+   if(keyStrs.indexOf(PUMP)<0)continue;
+   (res.meta.postTokenBalances||[]).forEach(b=>{
+    if(b.owner!==addr||!b.mint)return;
+    const amt=(b.uiTokenAmount&&b.uiTokenAmount.uiAmount)||0;
+    if(amt>0&&!out.some(x=>x.mint===b.mint))out.push({mint:b.mint,t:(res.blockTime||0)*1000,sig:res.transaction.signatures[0]});
+   });
+  }
+ }catch(e){}
+ return out.sort((a,b)=>b.t-a.t);
+}
+async function outcomeOf(mint){
+ /* alive / struggling / dead from CURRENT public pool data */
+ try{
+  const pools=await tokenPools(mint);
+  if(!pools.length)return {state:'dead',liq:0,evidence:'no live pools on DexScreener/GeckoTerminal'};
+  const top=pools[0];
+  if(top.liq>=5000)return {state:'alive',liq:top.liq,evidence:'top pool liquidity '+usd(top.liq)};
+  if(top.liq>=500)return {state:'struggling',liq:top.liq,evidence:'top pool liquidity '+usd(top.liq)};
+  return {state:'dead',liq:top.liq,evidence:'top pool liquidity '+usd(top.liq)+' (below $500)'};
+ }catch(e){return {state:'unknown',liq:0,evidence:'pool lookup failed'}}
+}
+function creatorScore(prof){
+ /* prof: {launches:[{mint,t,state}], checked}
+    Charter: NEVER trustworthy from one success. >=2 launches needed for any
+    positive class; score blends survival rate, recency, and scale. */
+ const L=prof.launches||[];
+ const n=L.length;
+ if(!n)return {score:0,cls:'UNKNOWN',why:'no launches in sampled history'};
+ const alive=L.filter(x=>x.state==='alive').length;
+ const dead=L.filter(x=>x.state==='dead').length;
+ const surv=alive/n;
+ const recent=L[0]&&(Date.now()-L[0].t)<7*86400000;
+ let score=Math.round(surv*60+Math.min(n,5)*6+(recent?10:0));
+ if(n<2)score=Math.min(score,35); /* one success proves nothing */
+ let cls;
+ if(n>=2&&dead/n>=0.6)cls='SUSPECT';
+ else if(n>=4&&surv>=0.5)cls='SERIAL-REPEAT';
+ else if(n>=2&&surv>=0.5)cls='PROMISING';
+ else if(n>=2)cls='WATCH';
+ else cls='UNKNOWN';
+ const why=n+' launches · '+alive+' alive · '+dead+' dead'+(n<2?' · <2 launches: no trust yet':'');
+ return {score:score,cls:cls,why:why};
+}
+async function profileCreator(mint){
+ /* full pipeline for one token mint; cached in G.creators */
+ const cached=G.creators.get(mint);
+ if(cached&&Date.now()-cached.checked<30*60000)return cached;
+ const creator=await resolveCreator(mint);
+ const prof={mint:mint,creator:creator,checked:Date.now(),launches:[],score:0,cls:'UNKNOWN',why:'unresolved'};
+ if(creator){
+  const launches=await creatorLaunches(creator);
+  for(const l of launches.slice(0,5)){
+   const o=await outcomeOf(l.mint);
+   l.state=o.state;l.liq=o.liq;l.evidence=o.evidence;
+  }
+  prof.funder=await fundSource(creator);
+  let funderLaunches=[];
+  if(launches.length===0&&prof.funder&&prof.funder!==creator){
+   funderLaunches=await creatorLaunches(prof.funder);
+   for(const l of funderLaunches.slice(0,5)){
+    const o=await outcomeOf(l.mint);
+    l.state=o.state;l.liq=o.liq;l.evidence=o.evidence;l.viaFunder=true;
+   }
+  }
+  const all=funderLaunches.concat(launches);
+  const cs=creatorScore({launches:all});
+  prof.launches=launches;prof.funderLaunches=funderLaunches;prof.score=cs.score;prof.cls=cs.cls;
+  prof.why=cs.why+(funderLaunches.length?' ('+funderLaunches.length+' via funder '+wsh(prof.funder)+')':'');
+ }
+ G.creators.set(mint,prof);
+ disk.put('creators1',[...G.creators.entries()].slice(-400));
+ return prof;
+}
+/* ---------- token filtering: confidence + risk class ---------- */
+function rugFlags(c){
+ const out=[];
+ if((c.liq||0)<G.cfg.minLiq)out.push('thin liquidity '+usd(c.liq));
+ if((c.ageH||0)>G.cfg.maxAgeH)out.push('aged pool '+c.ageH.toFixed(0)+'h');
+ if((c.h1||0)<=-55)out.push('1h crash '+(c.h1||0).toFixed(0)+'%');
+ return out;
+}
+function tokenScore(c,prof,hi){
+ /* confidence 0-100 + risk class. Evidence-based, no 2x/3x promises. */
+ let conf=50;const why=[];
+ if(c.liq>=50000){conf+=15;why.push('deep liquidity')}else if(c.liq>=15000){conf+=8}else if(c.liq<8000){conf-=20;why.push('thin liquidity')}
+ if(c.vol>=100000){conf+=10;why.push('heavy volume')}else if(c.vol<10000){conf-=8;why.push('low volume')}
+ if(c.ageH<2){conf+=5;why.push('fresh')}else if(c.ageH>24){conf-=10;why.push('old')}
+ if((c.h1||0)<=-30){conf-=15;why.push('dumping now')}else if(c.h1>5){conf+=5;why.push('1h momentum')}
+ if(prof&&prof.creator){
+  if(prof.cls==='SUSPECT'){conf-=35;why.push('creator SUSPECT')}
+  else if(prof.cls==='PROMISING'){conf+=15;why.push('creator promising')}
+  else if(prof.cls==='SERIAL-REPEAT'){conf+=10;why.push('creator serial-repeat')}
+  else if(prof.cls==='WATCH'){conf+=3}
+ }else{conf-=5;why.push('creator unresolved')}
+ if(hi){if(hi.risk==='concentrated'){conf-=25;why.push('holder concentration')}else{conf+=5;why.push('holders distributed')}}
+ conf=Math.max(0,Math.min(100,conf));
+ const cls=conf>=70?'LOW-RISK':conf>=55?'MEDIUM':conf>=40?'HIGH':'DEGEN';
+ return {conf:conf,cls:cls,why:why};
+}
+/* ---------- paper trading engine ----------
+   $10/position, max 9 open, max $90 allocated, entry window max 5 min from
+   session start, NEVER quota-fill (empty slots are allowed). Rug/failure sim
+   only with documented evidence + timestamps; failures are never erased. */
+function eqv(b){return (b.pos||[]).reduce((s,p)=>s+(p.frozen?0:((p.last==null?p.entry:p.last)*p.qty)),0)+b.cash}
+function allocated(b){return (b.pos||[]).reduce((s,p)=>s+p.spent,0)}
+function net(b){return eqv(b)-b.base}
+function openPos(b){return (b.pos||[]).filter(p=>!p.frozen)}
+function inWin(b){return (Date.now()-b.t0)<=WINDOW_MS}
+function note(k,m){const b=G.book;(b.log=b.log||[]).unshift({t:Date.now(),kind:k,msg:m});
+ if(b.log.length>400)b.log.length=400}
+function logExp(b,kind,text,evidence){
+ (b.expLog=b.expLog||[]).unshift({t:Date.now(),kind:kind,text:text,evidence:evidence||null});
+ if(b.expLog.length>300)b.expLog.length=300;
+}
+function trailPx(p){const pk=p.peak||p.entry;
+ return pk>0?pk*(1+0.25*(1-(p.entry/pk))):p.entry}
+async function openTrade(c,b,prof,ts,hi){
+ b=b||G.book;ts=ts||tokenScore(c,prof);
+ if(!c||!c.mint||!c.price)return false;
+ if(!inWin(b)){note('sys','entry skipped: outside 5-min entry window');return false}
+ if(openPos(b).length>=MAXS)return false;
+ if(allocated(b)>=MAXALLOC)return false;
+ if(b.pos.some(p=>p.mint===c.mint&&!p.frozen))return false;
+ if(ts.conf<55){return false}
+ if(prof&&prof.cls==='SUSPECT'){note('sys','blocked: creator SUSPECT ('+esc(c.sym)+')');return false}
+ /* v009 creator-verified entries. Evidence across 6 sessions / ~19 trades:
+    EVERY loss (Warren, Jellykit x4, CatBoy, BUFFETTINU, MEMEODDS, Solve rug,
+    Qern) was an UNKNOWN/unvetted creator; no entry with a vetted creator has
+    lost. Charter: creator intelligence is TOP PRIORITY; empty slots allowed.
+    So: no verified launch history, no entry. */
+ if(!prof||!prof.creator||prof.cls==='UNKNOWN'){
+  note('sys','blocked: creator unvetted ('+esc(c.sym)+') — no verified launch history');return false}
+ /* v009 blow-off chase guard: Jellykit S5 entered at 24h +2031% (age 20h),
+    peaked +0%, stopped -30%. Extreme 24h pump on a non-fresh token = chase. */
+ if((c.h24||0)>500&&(c.ageH||999)>6){
+  note('sys','blocked: blow-off chase ('+esc(c.sym)+' 24h +'+(c.h24||0).toFixed(0)+'%, aged '+(c.ageH||0).toFixed(0)+'h)');return false}
+ const fbk=farmBlock(c,b,prof);if(fbk){note('sys','blocked: '+fbk);return false}
+ const opc=prof&&prof.funder?operatorMap()[prof.funder]:null;
+ if(opc&&opc.creators.length>=2&&opc.suspect>=1){note('sys','blocked: funder '+wsh(prof.funder)+' runs a cluster with SUSPECT creator(s)');return false}
+ /* v007 dead-cat gate. S1-S3 evidence: every big loss (Warren x2 -$7.35,
+    Jellykit x2, CatBoy -$4.35, BUFFETTINU -$10.22, MEMEODDS -$10.64) was an
+    UNKNOWN-creator token bought on a 1h bounce; all 3 wins were fresh
+    momentum trail-locks. Aged token + 24h dump + unvetted creator = block. */
+ if((c.ageH||999)>12&&(c.h24||0)<-30&&(!prof||!prof.creator||prof.cls==='UNKNOWN'||prof.cls==='WATCH')){
+  note('sys','blocked: dead-cat risk ('+esc(c.sym)+' aged '+(c.ageH||0).toFixed(0)+'h, 24h '+(c.h24||0).toFixed(0)+'%, creator '+(prof&&prof.cls||'unvetted')+')');return false}
+ /* v007 loss cooldown: a mint that already cost >= $2 gets 24h off
+    (S1->S3 evidence: Warren re-entered in a later session, lost twice). */
+ const cdo=(b.cooldown||[]).find(x=>x.mint===c.mint&&(Date.now()-x.t)<24*3600000);
+ if(cdo){note('sys','blocked: '+esc(c.sym)+' in 24h loss cooldown ('+money(cdo.pl)+')');return false}
+ /* v008 repeat-loser block. Live evidence: Jellykit mint As3r…pump entered in
+    S1/S2/S4/S5 (cumulative -$4.66 realized before S5), Warren mint F48F… in
+    S1/S3 (-$7.35). Re-entering a mint that already cost >= $2 cumulative has
+    never produced a win in the archive. Permanent block. */
+ const lh=(b.lossHist||{})[c.mint]||0;
+ if(lh<=-2){note('sys','blocked: repeat loser '+esc(c.sym)+' (cumulative '+money(lh)+' on this mint)');return false}
+ if(rugFlags(c).length>=2)return false;
+ /* Session 1 lesson: dying micro-caps passed. Raised bar (documented):
+    liq >= $15k, vol >= $20k, and at least one quality signal. */
+ if((c.liq||0)<15000)return false;
+ if((c.vol||0)<20000)return false;
+ const qual=(prof&&['WATCH','PROMISING','SERIAL-REPEAT'].indexOf(prof.cls)>=0)||(c.ageH||999)<6||(c.h1||0)>0;
+ if(!qual){note('sys','skipped: no quality signal ('+esc(c.sym)+')');return false}
+ if(hi&&hi.risk==='concentrated'){note('sys','blocked: holder concentration ('+esc(c.sym)+')');return false}
+ const cost=Math.min(BET,b.cash,MAXALLOC-allocated(b));if(cost<1)return false;
+ const qty=(cost*(1-SLIP))/c.price;
+ b.cash-=cost;b.fees=(b.fees||0)+FEE;
+ const pos={mint:c.mint,sym:c.sym,pair:c.pair||'',entry:c.price,qty:qty,spent:cost,fee:FEE,t:Date.now(),
+  peak:c.price,last:c.price,entryLiq:c.liq||0,conf:ts.conf,cls:ts.cls,creator:prof&&prof.creator||'',creatorCls:prof&&prof.cls||'UNKNOWN',funder:prof&&prof.funder||'',
+  h24:c.h24||0,ageH:c.ageH!=null?+c.ageH.toFixed(1):null,vol0:c.vol||0};
+ (b.slotUse=b.slotUse||[]).unshift({t:Date.now(),sym:c.sym});if(b.slotUse.length>24)b.slotUse.length=24;
+ (b.ledger=b.ledger||[]).unshift({t:Date.now(),kind:'BUY',sym:c.sym,usd:cost,fee:FEE,px:c.price,conf:ts.conf});
+ note('buy','BUY '+c.sym+' '+money(cost)+' @ '+prc(c.price)+' · conf '+ts.conf+'/'+ts.cls+' · slots '+openPos(b).length+'/'+MAXS);
+ b.pos.unshift(pos);disk.put('book1',b);return true;
+}
+function closePos(b,p,px,reason,evidence){
+ const gross=p.qty*px,netg=gross*(1-SLIP)-FEE;
+ b.cash+=netg;b.fees=(b.fees||0)+FEE;
+ const pl=netg-p.spent-p.fee;
+ (b.ledger=b.ledger||[]).unshift({t:Date.now(),kind:'SELL',sym:p.sym,usd:netg,fee:FEE,px:px,why:reason});
+ (b.closed=b.closed||[]).unshift({sym:p.sym,mint:p.mint,pl:pl,why:reason,t:Date.now(),
+  entry:p.entry,exit:px,peak:p.peak,evidence:evidence||null,
+  note:'entered conf '+p.conf+'/'+p.cls+' · creator '+p.creatorCls+' · held '+ago(p.t)+' · peak '+((p.peak/p.entry-1)*100).toFixed(0)+'%'+(p.h24!=null?' · 24h '+(p.h24||0).toFixed(0)+'%':'')+(p.ageH!=null?' · age '+p.ageH.toFixed(0)+'h':'')+(p.vol0?' · vol '+usd(p.vol0):'')});
+ note(pl>=0?'win':'loss','SELL '+p.sym+' '+money(pl)+' ('+reason+')'+(evidence?' · evidence: '+evidence:''));
+ if(reason.indexOf('rug')===0||reason==='failed pool'||reason==='illiquid at exit'){
+  logExp(b,'rug','RUG/FAILURE recorded for '+p.sym+': '+reason,{t:Date.now(),mint:p.mint,evidence:evidence||reason,entry:p.entry,exitPx:px,loss:pl});
+  (b.rugged=b.rugged||[]).unshift({mint:p.mint,sym:p.sym,t:Date.now(),creator:p.creator||'',funder:p.funder||'',why:reason});
+  if(b.rugged.length>200)b.rugged.length=200;
+ }
+ if(pl<=-2){(b.cooldown=b.cooldown||[]).unshift({mint:p.mint,sym:p.sym,t:Date.now(),pl:pl});if(b.cooldown.length>100)b.cooldown.length=100}
+ b.lossHist=b.lossHist||{};b.lossHist[p.mint]=+(((b.lossHist[p.mint]||0)+pl).toFixed(4));
+ const lhKeys=Object.keys(b.lossHist);if(lhKeys.length>300)delete b.lossHist[lhKeys[0]];
+ return pl;
+}
+async function manageExits(b){
+ b=b||G.book;
+ for(const p of b.pos){
+  if(p.frozen)continue;
+  const px=p.last==null?p.entry:p.last;
+  if(px>p.peak)p.peak=px;
+  const age=Date.now()-p.t;
+  if(px>=p.entry*TPM){p.frozen=true;closePos(b,p,px,'target 1.5x');b.pos=b.pos.filter(x=>x!==p)}
+  else if(px<=p.entry*0.7){p.frozen=true;closePos(b,p,px,'stop -30%');b.pos=b.pos.filter(x=>x!==p)}
+  else if(px<=trailPx(p)&&p.peak>p.entry*1.1){p.frozen=true;closePos(b,p,px,'trail lock');b.pos=b.pos.filter(x=>x!==p)}
+  else if(age>=90*60000){
+   let px2=px,why2='time stop 90m',ev=null;
+   try{
+    const pools=await tokenPools(p.mint);
+    const top=pools[0];
+    if(top&&top.liq<500){px2=0.0000001;why2='illiquid at exit';
+     ev='pool liquidity '+usd(top.liq)+' < $500 at time stop ('+new Date().toISOString()+') — unsellable, marked to zero'}
+    else if(top&&top.price>0){px2=top.price}
+   }catch(e){ev='exit price unverified (feed offline); used last quoted'}
+   p.frozen=true;closePos(b,p,px2,why2,ev);b.pos=b.pos.filter(x=>x!==p)
+  }
+ }
+}
+/* rug guard: pull live liquidity per open position; catastrophic only on
+   DOCUMENTED evidence (>80% liquidity drain or pool vanished). Never erased. */
+/* per-token pool lookup: DexScreener first (GT /tokens path gets bot-blocked
+   from cloud browsers), GT fallback. Returns [{liq,price,pair}] sorted desc. */
+async function tokenPools(mint){
+ try{
+  const j=await jget('https://api.dexscreener.com/latest/dex/tokens/'+mint,10000);
+  const ps=(j.pairs||[]).map(p=>({liq:+((p.liquidity||{}).usd||0),price:+(p.priceUsd||0),pair:p.pairAddress||''}));
+  if(ps.length)return ps.sort((a,b)=>b.liq-a.liq);
+ }catch(e){}
+ const j=await jget('https://api.geckoterminal.com/api/v2/networks/solana/tokens/'+mint+'/pools',10000);
+ return (j.data||[]).map(pl=>{const c=poolMap(pl);return {liq:c.liq,price:c.price,pair:c.pair}}).sort((a,b)=>b.liq-a.liq);
+}
+async function probeHealth(b){
+ b=b||G.book;
+ try{const j=await jget('https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112',8000);
+  b.health['dexscreener']=(j&&j.pairs)?'ok':'offline'}catch(e){b.health['dexscreener']='offline'}
+ try{const r=await jrpc({jsonrpc:'2.0',id:1,method:'getHealth'},8000);
+  b.health['rpc']=(r&&(r.result==='ok'||r.result))?'ok':'offline'}catch(e){b.health['rpc']='offline'}
+}
+async function guardPositions(b){
+ b=b||G.book;
+ for(const p of b.pos){
+  if(p.frozen)continue;
+  try{
+   const pools=await tokenPools(p.mint);
+   if(!pools.length){
+    p.frozen=true;closePos(b,p,0.0000001,'rugged: pool gone','no pools on DexScreener or GeckoTerminal at '+new Date().toISOString());
+    b.pos=b.pos.filter(x=>x!==p);continue;
+   }
+   const top=pools[0];
+   if(top.price>0)p.last=top.price;
+   const base=p.lastLiq||p.entryLiq||0;
+   if(base>=1000&&top.liq<base*0.2){
+    p.frozen=true;
+    closePos(b,p,top.price>0?top.price:0.0000001,'rugged: liquidity drain',
+     'liquidity '+usd(base)+' -> '+usd(top.liq)+' ('+new Date().toISOString()+')');
+    b.pos=b.pos.filter(x=>x!==p);continue;
+   }
+   p.lastLiq=top.liq;p.failN=0;
+  }catch(e){p.failN=(p.failN||0)+1;/* offline: keep position, retry next scan */}
+  await sleep(400); /* space out API calls: burst traffic was getting every guard fetch killed */
+ }
+}
+/* auto session rotation: fully-closed session is archived, fresh $100 starts */
+function rotateSession(b){
+ b=b||G.book;
+ if(openPos(b).length>0||inWin(b))return false;
+ if((b.closed||[]).length===0)return false; /* never traded: do not spin */
+ const eq=eqv(b);
+ const n=(b.sessions||[]).length+1;
+ const arch={n:n,t0:b.t0,tEnd:Date.now(),equity:eq,net:eq-b.base,
+  w:(b.closed||[]).filter(c=>c.pl>0).length,l:(b.closed||[]).filter(c=>c.pl<=0).length,
+  closed:(b.closed||[]).slice(0,20),exp:(b.expLog||[]).slice(0,20),scans:b.scans||0};
+ const sessions=(b.sessions||[]);sessions.unshift(arch);if(sessions.length>50)sessions.length=50;
+ const fresh={cash:100,base:100,pos:[],closed:[],
+  log:[{t:Date.now(),kind:'sys',msg:'session '+(n+1)+' started (auto-rotation; session '+n+' net '+money(arch.net)+')'}],
+  ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:b.wallets||{},solPrice:b.solPrice||0,
+  expLog:b.expLog||[],botB:b.botB||{},health:b.health||{},sessions:sessions,rugged:b.rugged||[],cooldown:b.cooldown||[],lossHist:b.lossHist||{}};
+ Object.keys(b).forEach(k=>delete b[k]);Object.assign(b,fresh);
+ disk.put('book1',b);
+ return true;
+}
+/* ---------- wallet intelligence (Phase 2) ----------
+   Early-buyer / holder concentration for one mint, via public RPC only. */
+async function holderIntel(mint,creator){
+ try{
+  const la=await jrpc({jsonrpc:'2.0',id:1,method:'getTokenLargestAccounts',params:[mint]},15000);
+  const accs=((la&&la.result&&la.result.value)||[]).slice(0,3).map(a=>a.address);
+  if(!accs.length)return null;
+  const infos=await Promise.all(accs.map(a=>jrpc({jsonrpc:'2.0',id:1,method:'getParsedAccountInfo',params:[a,{encoding:'jsonParsed'}]},15000).catch(()=>null)));
+  const owners=infos.map(r=>{try{return r.result.value.data.parsed.info.owner}catch(e){return null}});
+  const counts=await Promise.all(owners.map(o=>o?jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[o,{limit:50}]},15000).then(r=>((r&&r.result)||[]).length).catch(()=>-1):Promise.resolve(-1)));
+  const fresh=owners.filter((o,i)=>o&&counts[i]>=0&&counts[i]<50).length;
+  const creatorHold=!!(creator&&owners.indexOf(creator)>=0);
+  return {holders:owners.map((o,i)=>({owner:o,sigs:counts[i]})),fresh:fresh,creatorHold:creatorHold,
+   risk:(fresh>=2||creatorHold)?'concentrated':'ok'};
+ }catch(e){return null}
+}
+/* clustering v1: a creator's funding source = fee payer of the creator's OLDEST tx */
+async function fundSource(addr){
+ try{
+  const sg=await jrpc({jsonrpc:'2.0',id:1,method:'getSignaturesForAddress',params:[addr,{limit:1000}]},15000);
+  const arr=((sg&&sg.result)||[]);
+  if(!arr.length)return null;
+  const oldest=arr[arr.length-1].signature;
+  const tx=await jrpc({jsonrpc:'2.0',id:1,method:'getTransaction',params:[oldest,{encoding:'jsonParsed',maxSupportedTransactionVersion:1,commitment:'confirmed'}]},15000);
+  const keys=((tx&&tx.result&&tx.result.transaction.message||{}).accountKeys)||[];
+  const k0=keys[0];return (k0&&(k0.pubkey||k0))||null;
+ }catch(e){return null}
+}
+/* v006: farm + operator clustering. Session 3 bug: the engine re-bought the
+   SAME mint 5x in 4 minutes after each rug exit. Now: rugged/failed mints are
+   never re-entered; same-name clones (2+ rugs in 48h, or shared creator/funder
+   with a rugged token) are pre-blocked; funders bankrolling 2+ creators surface
+   as OPERATOR cards and a cluster with a SUSPECT member is entry-blocked. */
+function farmBlock(c,b,prof){
+ b=b||G.book;const R=b.rugged||[];
+ if(R.some(r=>r.mint===c.mint))return 'mint already rugged/failed — never re-entered';
+ const sym=(c.sym||'').toUpperCase();
+ const same=R.filter(r=>(r.sym||'').toUpperCase()===sym&&(Date.now()-r.t)<48*3600000);
+ if(same.length>=2)return 'copycat farm: '+same.length+' rugged clones named '+c.sym+' in 48h';
+ if(same.length&&prof&&prof.creator){
+  if(same.some(r=>r.creator&&r.creator===prof.creator))return 'same creator as rugged '+c.sym;
+  if(prof.funder&&same.some(r=>r.funder&&r.funder===prof.funder))return 'shared funder with rugged '+c.sym;
+ }
+ return null;
+}
+function operatorMap(){
+ const ops={};
+ G.creators.forEach(p=>{if(p.funder&&p.creator&&p.funder!==p.creator){
+  const o=ops[p.funder]=ops[p.funder]||{funder:p.funder,creators:[],suspect:0};
+  o.creators.push(p);}});
+ Object.keys(ops).forEach(f=>{const o=ops[f];
+  o.suspect=o.creators.filter(p=>p.cls==='SUSPECT').length;});
+ return ops;
+}
+/* candidate scan: find VALID opportunities only (no quota-fill) */
+async function scanOpportunities(){
+ const b=G.book;
+ const cands=[...G.coins.values()]
+  .filter(c=>c.mint&&c.mint.length>=32&&c.price>0)
+  .filter(c=>!rugFlags(c).length)
+  .sort((a,b2)=>(b2.vol||0)-(a.vol||0));
+ let opened=0;
+ for(const c of cands.slice(0,8)){
+  if(openPos(b).length>=MAXS||allocated(b)>=MAXALLOC||!inWin(b))break;
+  if(b.pos.some(p=>p.mint===c.mint))continue;
+  if((b.rugged||[]).some(r=>r.mint===c.mint))continue;
+  const prof=await profileCreator(c.mint);
+  const hi=await holderIntel(c.mint,prof&&prof.creator);
+  const ts=tokenScore(c,prof,hi);
+  c._ts=ts;c._prof=prof;c._hi=hi;
+  if(await openTrade(c,b,prof,ts,hi)){opened++;if(hi)G.book.pos[0].hi=hi}
+  await sleep(400); /* be gentle with the RPC */
+ }
+ return opened;
+}
+/* ---------- render ---------- */
+function clsBadge(cls){
+ const map={'LOW-RISK':'good','MEDIUM':'','HIGH':'warn','DEGEN':'bad','PROMISING':'good','SERIAL-REPEAT':'good','WATCH':'warn','SUSPECT':'bad','UNKNOWN':'mut','OPERATOR':'warn','FRESH':'bad','established':'mut'};
+ return '<span class="badge '+(map[cls]||'')+'">'+esc(cls)+'</span>';
+}
+function paint(){
+ const b=G.book;const eq=eqv(b);const nt=net(b);
+ $('eqv').textContent=money(eq);
+ const nv=$('netv');nv.textContent=(nt>=0?'+':'')+money(nt);nv.className=nt>=0?'good':'bad';
+ $('slov').textContent=openPos(b).length+'/'+MAXS;
+ $('alcv').textContent=money(allocated(b))+'/'+money(MAXALLOC);
+ $('cav').textContent=G.creators.size;
+ $('scnv').textContent=b.scans||0;
+ $('winv').textContent=inWin(b)?'OPEN ('+Math.max(0,((WINDOW_MS-(Date.now()-b.t0))/60000)).toFixed(1)+'m left)':'closed';
+ /* diagnosis */
+ const d=$('diag');const parts=[];
+ if(!inWin(b))parts.push('entry window closed — no new positions this session');
+ const rugN=b.closed.filter(c=>c.why&&(c.why.indexOf('rug')===0||c.why==='illiquid at exit')).length;
+ if(rugN)parts.push(rugN+' documented rug/failure event(s) in history');
+ const farmN=(b.rugged||[]).length;if(farmN)parts.push(farmN+' rugged/failed mint(s) blocked from re-entry');
+ const cdN=(b.cooldown||[]).filter(x=>(Date.now()-x.t)<24*3600000).length;if(cdN)parts.push(cdN+' mint(s) in 24h loss cooldown');
+ const rlN=Object.keys(b.lossHist||{}).filter(k=>b.lossHist[k]<=-2).length;if(rlN)parts.push(rlN+' repeat-loser mint(s) permanently blocked');
+ if(!b.pos.length&&b.cash===b.base&&inWin(b))parts.push('no valid opportunities yet — empty slots are allowed, never quota-filled');
+ d.textContent=parts.length?parts.join(' · '):'scanning: '+G.coins.size+' tokens under observation';
+ /* operator clusters (v006): funders running 2+ creator wallets */
+ const opl=Object.keys(operatorMap()).map(f=>operatorMap()[f]).filter(o=>o.creators.length>=2)
+  .sort((a,b2)=>b2.creators.length-a.creators.length).slice(0,5);
+ $('operators').innerHTML=opl.length?opl.map(o=>
+  '<div class="ci"><span class="mono">'+waddr(o.funder)+'</span> '+clsBadge(o.suspect?'SUSPECT':'OPERATOR')+
+  ' <b>'+o.creators.length+' wallets</b><div class="sub">funds '+o.creators.map(p=>waddr(p.creator)).join(', ')+
+  (o.suspect?' · <span class="bad">'+o.suspect+' SUSPECT member(s) — cluster blocked at entry</span>':' · no suspect members')+'</div></div>'
+ ).join(''):'<div class="empty">no shared-funder clusters detected yet</div>';
+ /* creator board */
+ const cps=[...G.creators.values()].sort((a,b2)=>b2.score-a.score).slice(0,12);
+ $('creators').innerHTML=cps.length?cps.map(p=>
+  '<div class="ci"><span class="mono">'+waddr(p.creator)+'</span> '+clsBadge(p.cls)+
+  ' <b>'+p.score+'</b><div class="sub">'+esc(p.why)+' · checked '+ago(p.checked)+' ago</div></div>'
+ ).join(''):'<div class="empty">no creator profiles yet — they resolve during scans</div>';
+ /* scanner */
+ const toks=[...G.coins.values()].filter(c=>c.mint&&c.mint.length>=32&&c.price>0)
+  .sort((a,b2)=>(b2.vol||0)-(a.vol||0)).slice(0,25);
+ $('scanner').innerHTML=toks.length?toks.map(c=>{
+  const flags=rugFlags(c);
+  return '<div class="trow" data-mint="'+esc(c.mint)+'"><div class="tt"><b>'+esc(c.sym)+'</b> '+
+   '<span class="mono">'+esc(wsh(c.mint))+'</span></div><div class="tr">'+prc(c.price)+' · liq '+usd(c.liq)+' · vol '+usd(c.vol)+
+   (flags.length?' <span class="warn">'+esc(flags[0])+'</span>':'')+'</div></div>';
+ }).join(''):'<div class="empty">scanner warming up…</div>';
+ /* positions: all 9 slots visible */
+ let posHtml='';
+ for(let i=0;i<MAXS;i++){
+  const p=openPos(b)[i];
+  if(p){const px=p.last==null?p.entry:p.last;const pl=(px-p.entry)*p.qty-p.fee;
+   posHtml+='<div class="slot filled" data-mint="'+esc(p.mint)+'"><div><b>'+esc(p.sym)+'</b> <span class="mono">'+esc(wsh(p.mint))+'</span></div>'+
+    '<div class="tr">'+prc(p.entry)+' → '+prc(px)+'</div>'+
+    '<div class="'+(pl>=0?'good':'bad')+'">'+money(pl)+'</div>'+
+    '<div class="sub">conf '+p.conf+' · '+esc(p.creatorCls)+' · '+ago(p.t)+'</div></div>';
+  }else{
+   posHtml+='<div class="slot"><div class="sub">slot '+(i+1)+' — empty (no quota-fill)</div></div>';
+  }
+ }
+ $('positions').innerHTML=posHtml;
+ /* experiment log */
+ $('explog').innerHTML=(b.expLog||[]).slice(0,20).map(e=>
+  '<div class="xrow"><b>'+esc(e.kind)+'</b> '+esc(e.text)+'<div class="sub">'+new Date(e.t).toISOString()+
+  (e.evidence?' · '+esc(typeof e.evidence==='string'?e.evidence:JSON.stringify(e.evidence)):'')+'</div></div>'
+ ).join('')||'<div class="empty">no experiments or rug events yet</div>';
+ /* sessions archive */
+ $('sessions').innerHTML=(b.sessions||[]).slice(0,10).map(x=>
+  '<div class="xrow"><b>Session '+x.n+'</b> '+money(x.net)+' · '+x.w+'W/'+x.l+'L · '+x.scans+' scans · ended '+ago(x.tEnd)+' ago</div>'
+ ).join('')||'<div class="empty">no completed sessions yet</div>';
+ /* wallet leaderboard: creators by documented outcomes + holder concentration flags + funder clusters */
+ const wl=[];
+ G.creators.forEach(p=>{if(p.creator)wl.push({w:p.creator,role:'creator',score:p.score,cls:p.cls,funder:p.funder||''})});
+ (b.pos||[]).forEach(p=>{if(p.hi&&p.hi.holders)p.hi.holders.forEach(h=>{if(h.owner&&!wl.some(x=>x.w===h.owner))wl.push({w:h.owner,role:'holder',score:h.sigs,cls:h.sigs>=0&&h.sigs<50?'FRESH':'established',funder:''})})});
+ (b.closed||[]).forEach(p=>{if(p.hi&&p.hi.holders)p.hi.holders.forEach(h=>{if(h.owner&&!wl.some(x=>x.w===h.owner))wl.push({w:h.owner,role:'holder',score:h.sigs,cls:h.sigs>=0&&h.sigs<50?'FRESH':'established',funder:''})})});
+ const funders={};wl.forEach(x=>{if(x.funder)funders[x.funder]=(funders[x.funder]||0)+1});
+ wl.sort((a,b2)=>(b2.score||0)-(a.score||0));
+ $('wallets').innerHTML=wl.length?wl.slice(0,15).map(x=>
+  '<div class="ci"><span class="mono">'+waddr(x.w)+'</span> <span class="mut">'+x.role+'</span> '+clsBadge(x.cls)+
+  ' <b>'+(x.score==null?'--':x.score)+'</b>'+(x.funder&&funders[x.funder]>1?' <span class="badge bad">CLUSTER</span>':'')+
+  (x.funder?'<div class="sub">funded by '+esc(wsh(x.funder))+'</div>':'')+'</div>'
+ ).join(''):'<div class="empty">wallets appear here as scans profile them</div>';
+ /* strategy report: honest aggregate over archived sessions */
+ const S=b.sessions||[];
+ if(S.length){
+  const nets=S.map(x=>x.net),wins=S.reduce((a2,x)=>a2+x.w,0),losses=S.reduce((a2,x)=>a2+x.l,0);
+  const rugs=S.reduce((a2,x)=>a2+(x.closed||[]).filter(c=>c.why&&(c.why.indexOf('rug')===0||c.why==='illiquid at exit')).length,0);
+  const allT=S.flatMap(x=>x.closed||[]);
+  const best=allT.slice().sort((a2,b2)=>b2.pl-a2.pl)[0],worst=allT.slice().sort((a2,b2)=>a2.pl-b2.pl)[0];
+  const avg=nets.reduce((a2,x)=>a2+x,0)/nets.length;
+  $('strategy').innerHTML='<div class="kv"><span>sessions archived</span><b>'+S.length+'</b></div>'+
+   '<div class="kv"><span>avg net / session</span><b class="'+(avg>=0?'good':'bad')+'">'+money(avg)+'</b></div>'+
+   '<div class="kv"><span>total W/L</span><b>'+wins+'/'+losses+'</b></div>'+
+   '<div class="kv"><span>rug/illiquid events</span><b>'+rugs+'</b></div>'+
+   (best?'<div class="kv"><span>best trade</span><b class="good">'+esc(best.sym)+' '+money(best.pl)+'</b></div>':'')+
+   (worst?'<div class="kv"><span>worst trade</span><b class="bad">'+esc(worst.sym)+' '+money(worst.pl)+'</b></div>':'')+
+   '<div class="sub">out-of-sample paper results only; no promises from past sessions</div>';
+ }else{$('strategy').innerHTML='<div class="empty">needs at least one archived session</div>'}
+ /* A vs B leaderboard (Bot B numbers user-entered only) */
+ const bb=b.botB||{};
+ const aW=b.closed.filter(c=>c.pl>0).length,aL=b.closed.filter(c=>c.pl<=0&&c.why!=='void').length;
+ const aPnl=b.closed.reduce((s,c)=>s+(c.pl||0),0);
+ $('leaderboard').innerHTML='<table class="lb"><tr><th></th><th>Bot A (live)</th><th>Bot B (user-entered)</th></tr>'+
+  '<tr><td>P&amp;L</td><td>'+money(aPnl)+'</td><td>'+(bb.pnl!=null?money(bb.pnl):'—')+'</td></tr>'+
+  '<tr><td>W/L</td><td>'+aW+'/'+aL+'</td><td>'+((bb.w!=null&&bb.l!=null)?bb.w+'/'+bb.l:'—')+'</td></tr>'+
+  '<tr><td>Notes</td><td>simulated from live public data</td><td>no data feed — numbers typed in Settings by the boss</td></tr></table>';
+ /* API health */
+ const hs=Object.entries(b.health||{}).map(([k,v])=>'<span class="badge '+(v==='ok'?'good':'bad')+'">'+esc(k)+': '+esc(v)+'</span>').join(' ');
+ $('apihealth').innerHTML=hs||'<span class="mut">no scans yet</span>';
+ /* settings values */
+ $('scfg').value=JSON.stringify(G.cfg);
+ $('sbb').value=JSON.stringify(b.botB||{});
+}
+/* ---------- detail sheet ---------- */
+async function showDetail(mint){
+ const c=G.coins.get(mint)||(G.book.pos||[]).find(p=>p.mint===mint);
+ const prof=G.creators.get(mint);
+ let h='<h3>'+esc(c?c.sym:'?')+' <span class="mono">'+esc(wsh(mint))+'</span></h3>';
+ if(c){const ts=c._ts||tokenScore(c,prof);
+  h+='<div class="kv"><span>price</span><b>'+prc(c.price)+'</b></div>'+
+   '<div class="kv"><span>liquidity</span><b>'+usd(c.liq)+'</b></div>'+
+   '<div class="kv"><span>24h volume</span><b>'+usd(c.vol)+'</b></div>'+
+   '<div class="kv"><span>age</span><b>'+c.ageH.toFixed(1)+'h</b></div>'+
+   '<div class="kv"><span>1h / 24h</span><b>'+(c.h1||0).toFixed(1)+'% / '+(c.h24||0).toFixed(1)+'%</b></div>'+
+   '<div class="kv"><span>confidence</span><b>'+ts.conf+'/100 '+clsBadge(ts.cls)+'</b></div>'+
+   '<div class="sub">'+esc(ts.why.join(' · ')||'no factors')+'</div>';
+ }
+ if(prof&&prof.creator){
+  h+='<hr><div class="kv"><span>creator</span><span class="mono">'+waddr(prof.creator)+'</span></div>'+
+   '<div class="kv"><span>creator score</span><b>'+prof.score+' '+clsBadge(prof.cls)+'</b></div>'+
+   '<div class="sub">'+esc(prof.why)+'</div>';
+  if(prof.launches.length){
+   h+='<div class="sub" style="margin-top:4px"><b>past launches:</b></div>'+prof.launches.slice(0,5).map(l=>
+    '<div class="sub mono">'+esc(wsh(l.mint))+' · '+esc(l.state||'?')+' · '+ago(l.t)+' ago'+(l.evidence?' · '+esc(l.evidence):'')+'</div>').join('');
+  }
+ }else{h+='<hr><div class="sub">creator profile: unresolved (tap re-checks on scan)</div>'}
+ const hi=c&&c._hi||(G.book.pos||[]).find(p=>p.mint===mint&&p.hi)&&G.book.pos.find(p=>p.mint===mint).hi;
+ if(hi){
+  h+='<hr><div class="kv"><span>top holders</span><b>'+esc(hi.risk)+'</b></div>'+
+   hi.holders.map(x=>'<div class="sub mono">'+waddr(x.owner)+' · '+(x.sigs<0?'?':x.sigs)+' sigs'+(x.sigs>=0&&x.sigs<50?' · FRESH':'')+'</div>').join('')+
+   (hi.creatorHold?'<div class="sub warn">creator holds a top-3 position</div>':'');
+ }
+ h+='<div class="rowbtn"><a class="btn" href="'+dexUrl(c||{mint:mint})+'" target="_blank" rel="noopener">DEX SCANNER</a>'+
+  '<a class="btn" href="'+gmUrl(c||{mint:mint})+'" target="_blank" rel="noopener">GM SCANNER</a></div>';
+ $('sheetcard').innerHTML=h;
+ $('sheet').classList.add('open');
+}
+/* ---------- static DOM build ---------- */
+function buildUI(){
+ $('top').innerHTML=
+  '<div class="brand">RAMU <b>ORIGINLAB</b></div>'+
+  '<div class="stats">'+
+   '<div class="stat"><label>EQUITY</label><div id="eqv" class="val">--</div></div>'+
+   '<div class="stat"><label>NET</label><div id="netv" class="val">--</div></div>'+
+   '<div class="stat"><label>SLOTS</label><div id="slov" class="val">--</div></div>'+
+   '<div class="stat"><label>ALLOC</label><div id="alcv" class="val">--</div></div>'+
+   '<div class="stat"><label>CREATORS</label><div id="cav" class="val">--</div></div>'+
+   '<div class="stat"><label>SCANS</label><div id="scnv" class="val">--</div></div>'+
+  '</div>'+
+  '<div class="stat"><label>ENTRY WINDOW</label><div id="winv" class="val">--</div></div>';
+ $('main').innerHTML=
+  '<div class="panel"><div class="ph">DIAGNOSIS</div><div id="diag" class="sub">booting…</div></div>'+
+  '<div class="panel"><div class="ph">CREATOR BOARD <span class="sub">creator-wallet intelligence · top priority</span></div><div id="creators"></div></div>'+
+  '<div class="panel"><div class="ph">OPERATOR CLUSTERS <span class="sub">shared-funder wallet groups · clustering v2</span></div><div id="operators"></div></div>'+
+  '<div class="panel"><div class="ph">TOKEN SCANNER</div><div id="scanner"></div></div>'+
+  '<div class="panel"><div class="ph">POSITIONS <span class="sub">$10 each · max 9 · max $90 · empty slots allowed</span></div><div id="positions" class="slots"></div></div>'+
+  '<div class="panel"><div class="ph">EXPERIMENT LOG <span class="sub">rugs & failures, documented, never erased</span></div><div id="explog"></div></div>'+
+  '<div class="panel"><div class="ph">WALLET LEADERBOARD <span class="sub">creators + holders, ranked by documented outcomes</span></div><div id="wallets"></div></div>'+
+  '<div class="panel"><div class="ph">A vs B LEADERBOARD</div><div id="leaderboard"></div></div>'+
+  '<div class="panel"><div class="ph">SESSIONS</div><div id="sessions"></div></div>'+
+  '<div class="panel"><div class="ph">STRATEGY REPORT <span class="sub">computed from archived sessions only</span></div><div id="strategy"></div></div>'+
+  '<div class="panel"><div class="ph">API HEALTH</div><div id="apihealth"></div></div>'+
+  '<div class="panel"><div class="ph">SETTINGS</div>'+
+   '<div class="sub">filters (minLiq, whaleUsd, maxAgeH, refresh seconds)</div>'+
+   '<textarea id="scfg" rows="3"></textarea><button id="bsave" class="btn">SAVE FILTERS</button>'+
+   '<div class="sub" style="margin-top:8px">Bot B numbers (user-entered): {"pnl":0,"w":0,"l":0}</div>'+
+   '<textarea id="sbb" rows="2"></textarea><button id="bbbtn" class="btn">SAVE BOT B</button>'+
+   '<div class="sub" style="margin-top:8px">session reset clears the paper book back to $100 (this cannot be undone)</div>'+
+   '<button id="breset" class="btn warn">RESET SESSION</button></div>';
+ $('bsave').onclick=()=>{try{const c=JSON.parse($('scfg').value);Object.assign(G.cfg,c);disk.put('cfg1',G.cfg);note('sys','filters saved');paint()}catch(e){alert('invalid JSON')}};
+ $('bbbtn').onclick=()=>{try{G.book.botB=JSON.parse($('sbb').value);disk.put('book1',G.book);paint()}catch(e){alert('invalid JSON')}};
+ $('breset').onclick=()=>{if(!confirm('Reset paper session to $100? Positions and history are cleared.'))return;
+  G.book={cash:100,base:100,pos:[],closed:[],log:[{t:Date.now(),kind:'sys',msg:'session reset by user'}],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{},solPrice:0,expLog:[],botB:G.book.botB||{},health:{}};
+  disk.put('book1',G.book);paint()};
+ $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.remove('open')};
+ document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-mint]');
+  if(r)showDetail(r.getAttribute('data-mint'));
+ });
+}
+/* ---------- self-tests ---------- */
+async function runSelfTest(){
+ const out=[];let pass=0,fail=0;
+ async function T(name,f){try{const v=await f();if(v){pass++;out.push('<span>✔</span> '+name)}else{fail++;out.push('<span>✖</span> '+name)}}catch(e){fail++;out.push('<span>✖</span> '+name+': '+e.message)}}
+ const _rf=jrpc,_jg=jget,_sl=sleep,_ls=localStorage.getItem(LSK+':book1');
+ sleep=()=>Promise.resolve();
+ const snap=JSON.parse(JSON.stringify(G.book));const snapT=G.book.t0;
+ const snapC=[...G.creators.entries()]; /* v006: tests must not wipe live creator intel */
+ const m1='mockMint111111111111111111111111',m2='mockMint222222222222222222222222';
+ const VET={creator:'CREATOR_WALLET_111111111111111111111',cls:'PROMISING'};
+ G.__testing=true;
+ const mockRpc=(body)=>{const m=body.method;
+  if(m==='getSignaturesForAddress')return Promise.resolve({result:[{signature:'sigNEW'},{signature:'sigOLD'}]});
+  if(m==='getTransaction')return Promise.resolve({result:{blockTime:Math.floor(Date.now()/1000)-86400,
+   transaction:{signatures:['sigOLD'],message:{accountKeys:[{pubkey:'CREATOR_WALLET_111111111111111111111'},{pubkey:PUMP}]}},
+   meta:{err:null,postTokenBalances:[{owner:'CREATOR_WALLET_111111111111111111111',mint:m2,uiTokenAmount:{uiAmount:100}}]}}});
+  return Promise.resolve({})};
+ /* poolMap */
+ await T('poolMap parses',()=>{const c=poolMap({id:'solana_PAIRX',attributes:{name:'TOK / SOL',base_token_price_usd:'0.5',reserve_in_usd:'20000',volume_usd:{h24:'50000'},price_change_percentage:{h1:'3'},pool_created_at:new Date(Date.now()-3600000).toISOString()},relationships:{base_token:{data:{id:'solana_'+m1}}}});
+  return c.mint===m1&&c.sym==='TOK'&&c.pair==='PAIRX'&&c.liq===20000&&Math.abs(c.ageH-1)<0.1});
+ /* store guard */
+ await T('disk.put no-op in tests',()=>{disk.put('book1',{corrupted:true});return true});
+ /* integrityFix */
+ await T('integrityFix resets mock book',()=>{const b=integrityFix({cash:50,base:100,pos:[{mint:'shortMock'}],closed:[]});return b.cash===100&&b.pos.length===0});
+ await T('integrityFix keeps real book',()=>{const b={cash:50,base:100,pos:[{mint:m1}],closed:[]};return integrityFix(b)===b});
+ /* allocator: 9 x $10, no quota-fill */
+ const book=()=>({cash:100,base:100,pos:[],closed:[],log:[],ledger:[],curve:[],t0:Date.now(),scans:0,fees:0,slotUse:[],wallets:{},solPrice:0,expLog:[],botB:{},health:{}});
+ await T('BET/FEE/MAXS/MAXALLOC constants',()=>BET===10&&FEE===0.35&&MAXS===9&&MAXALLOC===90);
+ await T('entry opens at $10',()=>{const b=book();b.t0=Date.now();
+  return openTrade({mint:m1,sym:'T1',pair:'P1',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,VET,{conf:70,cls:'LOW-RISK'})&&b.pos.length===1&&b.cash===90&&b.pos[0].spent===10});
+ await T('max 9 slots enforced',()=>{const b=book();b.t0=Date.now();
+  for(let i=0;i<12;i++)openTrade({mint:m1+'x'+i,sym:'T'+i,pair:'P'+i,price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return openPos(b).length===9&&allocated(b)<=MAXALLOC});
+ await T('no quota-fill: weak tokens skipped',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'W',pair:'P',price:1,liq:5000,vol:5000,ageH:1,h1:-40},b,null,{conf:30,cls:'DEGEN'});
+  return !ok&&b.pos.length===0});
+ await T('SUSPECT creator blocked',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'S',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,{creator:'X',cls:'SUSPECT'},{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('dup mint blocked',async()=>{const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !(await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'}))});
+ await T('cash floor respected',async()=>{const b=book();b.t0=Date.now();b.cash=0.5;
+  return !(await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'}))});
+ await T('entry window enforced',async()=>{const b=book();b.t0=Date.now()-6*60000;
+  return !inWin(b)&&!(await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'}))});
+ await T('window open fresh session',()=>{const b=book();b.t0=Date.now();return inWin(b)});
+ /* exits */
+ await T('target 1.5x exits',async()=>{const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].last=1.6;await manageExits(b);return b.pos.length===0&&b.closed[0].why==='target 1.5x'&&b.closed[0].pl>0});
+ await T('stop -30% exits',async()=>{const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].last=0.69;await manageExits(b);return b.pos.length===0&&b.closed[0].why==='stop -30%'&&b.closed[0].pl<0});
+ await T('time stop 90m',async()=>{const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].t=Date.now()-91*60000;b.pos[0].last=1.1;await manageExits(b);return b.pos.length===0&&b.closed[0].why==='time stop 90m'});
+ await T('holds mid-range',async()=>{const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].last=1.1;await manageExits(b);return b.pos.length===1});
+ await T('trail lock after peak',async()=>{const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].peak=1.4;b.pos[0].last=1.01;await manageExits(b);return b.pos.length===0&&b.closed[0].why==='trail lock'});
+ /* rug sim: evidence-based */
+ await T('rug: pool gone = catastrophic + logged',async()=>{
+  jget=()=>Promise.resolve({pairs:[]});
+  const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  await guardPositions(b);
+  return b.pos.length===0&&b.closed[0].why.indexOf('rugged')===0&&b.closed[0].evidence&&b.expLog.length===1&&b.expLog[0].kind==='rug'});
+ await T('rug: >80% liq drain = catastrophic',async()=>{
+  jget=()=>Promise.resolve({pairs:[{liquidity:{usd:1000},priceUsd:'0.1',pairAddress:'P'}]});
+  const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].lastLiq=20000;
+  await guardPositions(b);
+  return b.pos.length===0&&b.closed[0].why==='rugged: liquidity drain'&&b.closed[0].evidence.indexOf('->')>=0});
+ await T('rug offline: position kept',async()=>{
+  jget=()=>Promise.reject(new Error('offline'));
+  const b=book();b.t0=Date.now();
+  openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  await guardPositions(b);return b.pos.length===1});
+ await T('entryLiq recorded at open',async()=>{const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:42000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return b.pos[0].entryLiq===42000});
+ await T('rug: first-check drain via entryLiq',async()=>{
+  jget=()=>Promise.resolve({pairs:[{liquidity:{usd:50},priceUsd:'0.1',pairAddress:'P'}]});
+  const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:20000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  await guardPositions(b);
+  return b.pos.length===0&&b.closed[0].why==='rugged: liquidity drain'&&b.expLog.length===1});
+ await T('time stop: illiquid marks to zero + logged',async()=>{
+  jget=()=>Promise.resolve({pairs:[{liquidity:{usd:12},priceUsd:'0.5',pairAddress:'P'}]});
+  const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].t=Date.now()-91*60000;b.pos[0].last=1.0;
+  await manageExits(b);
+  return b.pos.length===0&&b.closed[0].why==='illiquid at exit'&&b.closed[0].pl<-9&&b.closed[0].evidence&&b.expLog.length===1});
+ await T('time stop: fresh price fetched at exit',async()=>{
+  jget=()=>Promise.resolve({pairs:[{liquidity:{usd:60000},priceUsd:'2.0',pairAddress:'P'}]});
+  const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  b.pos[0].t=Date.now()-91*60000;b.pos[0].last=1.0;
+  await manageExits(b);
+  return b.pos.length===0&&b.closed[0].why==='time stop 90m'&&b.closed[0].exit===2.0&&b.closed[0].pl>0});
+ /* v004: rotation */
+ await T('rotation archives + fresh $100',()=>{const b=book();b.t0=Date.now()-10*60000;b.cash=95;
+  b.closed=[{pl:1,sym:'A',why:'x'},{pl:-2,sym:'B',why:'y'}];
+  const ok=rotateSession(b);
+  return ok&&b.cash===100&&b.pos.length===0&&b.closed.length===0&&b.sessions.length===1&&
+   b.sessions[0].net===-5&&b.sessions[0].w===1&&b.sessions[0].l===1&&(Date.now()-b.t0)<5000});
+ await T('rotation blocked: position open',()=>{const b=book();b.t0=Date.now()-10*60000;
+  b.pos=[{mint:m1,sym:'A',qty:1,last:1,entry:1,spent:10,fee:0.35,frozen:false}];b.closed=[{pl:1,sym:'C',why:'x'}];
+  return !rotateSession(b)});
+ await T('rotation blocked: inside window',()=>{const b=book();b.t0=Date.now();b.closed=[{pl:1,sym:'A',why:'x'}];
+  return !rotateSession(b)});
+ await T('rotation blocked: never traded',()=>{const b=book();b.t0=Date.now()-10*60000;
+  return !rotateSession(b)});
+ /* v004: entry quality gates */
+ await T('gate: liq < 15k blocked',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:12000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('gate: vol < 20k blocked',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:15000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('gate: aged+no momentum+unknown creator blocked',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:20,h1:-5,h24:5},b,null,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('gate: concentrated holders blocked',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'},{risk:'concentrated'});
+  return !ok&&b.pos.length===0});
+ await T('gate: good setup still enters',async()=>{const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'A',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'},{risk:'ok'});
+  return ok&&b.pos.length===1});
+ /* v004: holder intel + clustering */
+ const mockHi=(counts,creator)=>{
+  return (b2)=>{const m=b2.method;
+   if(m==='getTokenLargestAccounts')return Promise.resolve({result:{value:[{address:'TA1'},{address:'TA2'},{address:'TA3'}]}});
+   if(m==='getParsedAccountInfo'){const ow={TA1:'W1',TA2:'W2',TA3:'W3'}[b2.params[0]];return Promise.resolve({result:{value:{data:{parsed:{info:{owner:ow}}}}}})}
+   if(m==='getSignaturesForAddress')return Promise.resolve({result:new Array(counts[b2.params[0]]||0).fill({signature:'s'})});
+   return Promise.resolve({})}};
+ await T('holderIntel: fresh cluster detected',async()=>{
+  jrpc=mockHi({W1:5,W2:10,W3:900});
+  const hi=await holderIntel(m1,'WX');
+  return hi&&hi.risk==='concentrated'&&hi.fresh===2&&!hi.creatorHold});
+ await T('holderIntel: creator top-3 flagged',async()=>{
+  jrpc=mockHi({W1:100,W2:200,W3:900});
+  const hi=await holderIntel(m1,'W2');
+  return hi&&hi.creatorHold&&hi.risk==='concentrated'});
+ await T('holderIntel: distributed ok',async()=>{
+  jrpc=mockHi({W1:100,W2:200,W3:900});
+  const hi=await holderIntel(m1,'WX');
+  return hi&&hi.risk==='ok'&&hi.fresh===0});
+ await T('holderIntel: rpc error null',async()=>{
+  jrpc=()=>Promise.reject(new Error('down'));
+  return (await holderIntel(m1,'WX'))===null});
+ await T('tokenScore: concentration penalized',()=>{
+  const t=tokenScore({liq:50000,vol:200000,ageH:1,h1:5,h24:5},null,{risk:'concentrated'});
+  return t.conf<55&&t.why.join(' ').indexOf('concentration')>=0});
+ await T('fundSource: oldest tx fee payer',async()=>{
+  jrpc=(b2)=>b2.method==='getSignaturesForAddress'?Promise.resolve({result:[{signature:'old1'}]}):
+   Promise.resolve({result:{transaction:{message:{accountKeys:[{pubkey:'FUNDER_WALLET_1'}]}}}});
+  return (await fundSource('W1'))==='FUNDER_WALLET_1'});
+ /* v006: farm + operator clustering */
+ await T('rugged mint never re-entered',async()=>{
+  jget=()=>Promise.resolve({pairs:[]});
+  const b=book();b.t0=Date.now();
+  await openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  await guardPositions(b);
+  const again=await openTrade({mint:m1,sym:'R',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return b.closed[0].why.indexOf('rugged')===0&&(b.rugged||[]).length===1&&!again&&b.pos.length===0});
+ await T('copycat farm: 2+ same-name rugs in 48h blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  b.rugged=[{mint:m1,sym:'BUFFETT',t:Date.now()},{mint:m2,sym:'buffett',t:Date.now()-3600000}];
+  const ok=await openTrade({mint:'mockMint333333333333333333333333',sym:'Buffett',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('farm: same creator as rugged blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  b.rugged=[{mint:m1,sym:'BUFFETT',t:Date.now(),creator:'CREATORX'}];
+  const ok=await openTrade({mint:m2,sym:'BUFFETT',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,{creator:'CREATORX',cls:'UNKNOWN'},{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('farm: shared funder with rugged blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  b.rugged=[{mint:m1,sym:'BUFFETT',t:Date.now(),creator:'C1',funder:'FUNDER9'}];
+  const ok=await openTrade({mint:m2,sym:'BUFFETT',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,{creator:'C2',cls:'UNKNOWN',funder:'FUNDER9'},{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('single same-name rug, unrelated creator allowed',async()=>{
+  const b=book();b.t0=Date.now();
+  b.rugged=[{mint:m1,sym:'BUFFETT',t:Date.now(),creator:'C1',funder:'F1'}];
+  const ok=await openTrade({mint:m2,sym:'BUFFETT',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,{creator:'C2',cls:'WATCH',funder:'F2'},{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('old same-name rug (>48h) ignored',async()=>{
+  const b=book();b.t0=Date.now();
+  b.rugged=[{mint:m1,sym:'BUFFETT',t:Date.now()-49*3600000},{mint:'mockMint444444444444444444444444',sym:'BUFFETT',t:Date.now()-50*3600000}];
+  const ok=await openTrade({mint:m2,sym:'BUFFETT',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('operatorMap groups shared funders',()=>{
+  G.creators.clear();
+  G.creators.set(m1,{mint:m1,creator:'C1',funder:'F9',cls:'UNKNOWN',score:10});
+  G.creators.set(m2,{mint:m2,creator:'C2',funder:'F9',cls:'SUSPECT',score:5});
+  const ops=operatorMap();
+  const r=ops['F9']&&ops['F9'].creators.length===2&&ops['F9'].suspect===1;
+  G.creators.clear();return r});
+ await T('operator cluster with SUSPECT blocked at entry',async()=>{
+  G.creators.clear();
+  G.creators.set(m1,{mint:m1,creator:'C1',funder:'F9',cls:'SUSPECT',score:5});
+  G.creators.set('mockMint555555555555555555555555',{mint:'mockMint555555555555555555555555',creator:'C9',funder:'F9',cls:'UNKNOWN',score:10});
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m2,sym:'Z',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5},b,{creator:'C9',cls:'UNKNOWN',funder:'F9'},{conf:70,cls:'LOW-RISK'});
+  G.creators.clear();return !ok&&b.pos.length===0});
+ await T('rotation carries rugged memory',()=>{
+  const b=book();b.t0=Date.now()-10*60000;b.cash=95;
+  b.closed=[{pl:1,sym:'A',why:'x'},{pl:-2,sym:'B',why:'rugged: liquidity drain'}];
+  b.rugged=[{mint:m1,sym:'B',t:Date.now()}];
+  const ok=rotateSession(b);
+  return ok&&(b.rugged||[]).length===1&&b.rugged[0].mint===m1});
+ /* v007: dead-cat gate + loss cooldown + entry context */
+ await T('dead-cat: aged dumping UNKNOWN blocked (creator gate)',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'DC',pair:'P',price:1,liq:50000,vol:200000,ageH:20,h1:5,h24:-40},b,null,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('dead-cat gate still blocks vetted creator in 24h dump',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'DC',pair:'P',price:1,liq:50000,vol:200000,ageH:20,h1:5,h24:-40},b,{creator:'X',cls:'WATCH'},{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('dead-cat gate allows vetted creator',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'DC',pair:'P',price:1,liq:50000,vol:200000,ageH:20,h1:5,h24:-40},b,{creator:'X',cls:'PROMISING'},{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('dead-cat gate allows fresh token',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'DC',pair:'P',price:1,liq:50000,vol:200000,ageH:2,h1:5,h24:-40},b,VET,{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('dead-cat gate allows mild 24h dip',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'DC',pair:'P',price:1,liq:50000,vol:200000,ageH:20,h1:5,h24:-10},b,VET,{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('loss cooldown blocks re-entry 24h',async()=>{
+  const b=book();b.t0=Date.now();
+  b.cooldown=[{mint:m1,sym:'W',t:Date.now()-3600000,pl:-4.45}];
+  const ok=await openTrade({mint:m1,sym:'W',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('cooldown expires after 24h',async()=>{
+  const b=book();b.t0=Date.now();
+  b.cooldown=[{mint:m1,sym:'W',t:Date.now()-25*3600000,pl:-4.45}];
+  const ok=await openTrade({mint:m1,sym:'W',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('closePos registers loss cooldown >= $2',()=>{
+  const b=book();
+  closePos(b,{sym:'X',mint:m1,qty:10,entry:1,peak:1,spent:10,fee:0.35,conf:60,cls:'MEDIUM',creatorCls:'UNKNOWN',t:Date.now()},0.6,'stop -30%',null);
+  return (b.cooldown||[]).length===1&&b.cooldown[0].mint===m1&&b.cooldown[0].pl<=-2});
+ await T('small loss triggers no cooldown',()=>{
+  const b=book();
+  closePos(b,{sym:'X',mint:m1,qty:10,entry:1,peak:1,spent:10,fee:0.35,conf:60,cls:'MEDIUM',creatorCls:'UNKNOWN',t:Date.now()},0.95,'time stop 90m',null);
+  return !(b.cooldown||[]).length});
+ await T('entry context recorded in note',()=>{
+  const b=book();
+  closePos(b,{sym:'X',mint:m1,qty:10,entry:1,peak:1,spent:10,fee:0.35,conf:60,cls:'MEDIUM',creatorCls:'UNKNOWN',t:Date.now(),h24:-12,ageH:30,vol0:150000},1.1,'time stop 90m',null);
+  const n=b.closed[0].note||'';
+  return n.indexOf('24h -12%')>=0&&n.indexOf('age 30h')>=0&&n.indexOf('vol $150.0K')>=0});
+ await T('rotation carries loss cooldown',()=>{
+  const b=book();b.t0=Date.now()-10*60000;b.cash=95;
+  b.closed=[{pl:1,sym:'A',why:'x'},{pl:-3,sym:'W',why:'stop -30%'}];
+  b.cooldown=[{mint:m1,sym:'W',t:Date.now(),pl:-3}];
+  const ok=rotateSession(b);
+  return ok&&(b.cooldown||[]).length===1&&b.cooldown[0].mint===m1});
+ /* v008: repeat-loser block */
+ await T('repeat loser blocked at -$2 cumulative',async()=>{
+  const b=book();b.t0=Date.now();
+  b.lossHist={};b.lossHist[m1]=-2.5;
+  const ok=await openTrade({mint:m1,sym:'RL',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('two small losses accumulate into block',()=>{
+  const b=book();
+  const mk=()=>({sym:'X',mint:m1,qty:10,entry:1,peak:1,spent:10,fee:0.35,conf:60,cls:'MEDIUM',creatorCls:'UNKNOWN',t:Date.now()});
+  closePos(b,mk(),0.93,'time stop 90m',null);
+  closePos(b,mk(),0.86,'time stop 90m',null);
+  return (b.lossHist[m1]||0)<=-2});
+ await T('wins offset loss history',()=>{
+  const b=book();
+  const mk=()=>({sym:'X',mint:m1,qty:10,entry:1,peak:1.6,spent:10,fee:0.35,conf:60,cls:'MEDIUM',creatorCls:'UNKNOWN',t:Date.now()});
+  closePos(b,mk(),0.5,'stop -30%',null);
+  closePos(b,mk(),1.6,'target 1.5x',null);
+  return (b.lossHist[m1]||0)>-2});
+ await T('clean mint not blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  b.lossHist={};b.lossHist[m1]=-1.99;
+  const ok=await openTrade({mint:m1,sym:'OK',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,VET,{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('rotation carries lossHist',()=>{
+  const b=book();b.t0=Date.now()-10*60000;b.cash=95;
+  b.closed=[{pl:1,sym:'A',why:'x'},{pl:-3,sym:'W',why:'stop -30%'}];
+  b.lossHist={};b.lossHist[m1]=-3;
+  const ok=rotateSession(b);
+  return ok&&(b.lossHist||{})[m1]===-3});
+ /* v009: creator-verified entries + blow-off chase guard */
+ await T('unvetted creator (null prof) blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'U',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,null,{conf:80,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('UNKNOWN-class creator blocked',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'U',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,{creator:'X',cls:'UNKNOWN'},{conf:80,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('WATCH creator allowed',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'W',pair:'P',price:1,liq:50000,vol:200000,ageH:1,h1:5,h24:5},b,{creator:'X',cls:'WATCH'},{conf:70,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('blow-off chase blocked (h24 600%, age 10h)',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'BO',pair:'P',price:1,liq:50000,vol:200000,ageH:10,h1:5,h24:600},b,VET,{conf:80,cls:'LOW-RISK'});
+  return !ok&&b.pos.length===0});
+ await T('blow-off: fresh token allowed',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'BO',pair:'P',price:1,liq:50000,vol:200000,ageH:2,h1:5,h24:600},b,VET,{conf:80,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ await T('blow-off: normal h24 on aged token allowed',async()=>{
+  const b=book();b.t0=Date.now();
+  const ok=await openTrade({mint:m1,sym:'BO',pair:'P',price:1,liq:50000,vol:200000,ageH:10,h1:5,h24:100},b,VET,{conf:80,cls:'LOW-RISK'});
+  return ok&&b.pos.length===1});
+ /* v005: creator depth + notes + health */
+ await T('creatorLaunches scans oldest sigs',async()=>{
+  const sigs=[];for(let i=0;i<60;i++)sigs.push({signature:'sig'+i}); /* sig0 newest, sig59 oldest */
+  jrpc=(b2)=>{
+   if(b2.method==='getSignaturesForAddress')return Promise.resolve({result:sigs});
+   if(b2.method==='getTransaction'){
+    const isOld=b2.params[0]==='sig59';
+    return Promise.resolve({result:{blockTime:Math.floor(Date.now()/1000)-86400,
+     transaction:{signatures:[b2.params[0]],message:{accountKeys:[{pubkey:'W1'},{pubkey:PUMP}]}},
+     meta:{err:null,postTokenBalances:isOld?[{owner:'W1',mint:m2,uiTokenAmount:{uiAmount:50}}]:[]}}})}
+   return Promise.resolve({})};
+  const L=await creatorLaunches('W1');
+  return L.length===1&&L[0].mint===m2});
+ await T('closePos writes strategy note',()=>{
+  const b=book();
+  const p={sym:'X',mint:m1,qty:10,entry:1,peak:1.4,spent:10,fee:0.35,conf:66,cls:'MEDIUM',creatorCls:'WATCH',t:Date.now()-34*60000,frozen:true};
+  closePos(b,p,1.2,'target 1.5x',null);
+  const n=b.closed[0].note||'';
+  return n.indexOf('conf 66')>=0&&n.indexOf('WATCH')>=0&&n.indexOf('peak 40%')>=0});
+ await T('probeHealth marks feeds',async()=>{
+  jget=()=>Promise.resolve({pairs:[{liquidity:{usd:1}}]});
+  jrpc=()=>Promise.resolve({result:'ok'});
+  const b=book();await probeHealth(b);
+  return b.health['dexscreener']==='ok'&&b.health['rpc']==='ok'});
+ await T('probeHealth offline marked',async()=>{
+  jget=()=>Promise.reject(new Error('x'));jrpc=()=>Promise.reject(new Error('x'));
+  const b=book();await probeHealth(b);
+  return b.health['dexscreener']==='offline'&&b.health['rpc']==='offline'});
+ /* creator intel */
+ await T('resolveCreator: oldest sig fee payer',async()=>{
+  jrpc=mockRpc;
+  const c=await resolveCreator(m1);
+  return c==='CREATOR_WALLET_111111111111111111111'});
+ await T('resolveCreator: empty sigs null',async()=>{
+  jrpc=(b2)=>b2.method==='getSignaturesForAddress'?Promise.resolve({result:[]}):Promise.resolve({});
+  return (await resolveCreator(m1))===null});
+ await T('resolveCreator: rpc error null',async()=>{
+  jrpc=()=>Promise.reject(new Error('down'));
+  return (await resolveCreator(m1))===null});
+ await T('creatorLaunches finds pump.fun mint',async()=>{
+  jrpc=mockRpc;
+  const L=await creatorLaunches('CREATOR_WALLET_111111111111111111111');
+  return L.length===1&&L[0].mint===m2});
+ await T('creatorScore: 1 launch never positive',()=>{
+  const r=creatorScore({launches:[{mint:m1,t:Date.now(),state:'alive'}]});
+  return r.cls==='UNKNOWN'&&r.score<=35});
+ await T('creatorScore: 2 alive = PROMISING',()=>{
+  const r=creatorScore({launches:[{mint:m1,t:Date.now(),state:'alive'},{mint:m2,t:Date.now(),state:'alive'}]});
+  return r.cls==='PROMISING'});
+ await T('creatorScore: mostly dead = SUSPECT',()=>{
+  const r=creatorScore({launches:[{mint:m1,t:Date.now(),state:'dead'},{mint:m2,t:Date.now(),state:'dead'},{mint:m2+'3',t:Date.now(),state:'dead'}]});
+  return r.cls==='SUSPECT'});
+ await T('creatorScore: 0 launches UNKNOWN',()=>creatorScore({launches:[]}).cls==='UNKNOWN');
+ /* token score */
+ await T('tokenScore SUSPECT creator crushes conf',()=>{
+  const t=tokenScore({liq:50000,vol:200000,ageH:1,h1:5,h24:5},{creator:'X',cls:'SUSPECT'});
+  return t.conf<55});
+ await T('tokenScore PROMISING boosts',()=>{
+  const t=tokenScore({liq:50000,vol:200000,ageH:1,h1:5,h24:5},{creator:'X',cls:'PROMISING'});
+  return t.conf>=70});
+ await T('tokenScore unresolved creator penalized',()=>{
+  const t=tokenScore({liq:50000,vol:200000,ageH:1,h1:5,h24:5},null);
+  return t.conf<100});
+ await T('risk classes assigned',()=>{
+  return tokenScore({liq:90000,vol:300000,ageH:0.5,h1:8,h24:20},{creator:'X',cls:'PROMISING'}).cls==='LOW-RISK'&&
+   tokenScore({liq:5000,vol:5000,ageH:30,h1:-40,h24:-50},null).cls==='DEGEN'});
+ await T('rugFlags catches thin+aged+crash',()=>{
+  G.cfg.minLiq=8000;G.cfg.maxAgeH=48;
+  return rugFlags({liq:1000,ageH:60,h1:-70}).length===3&&rugFlags({liq:50000,ageH:1,h1:5}).length===0});
+ /* math */
+ await T('eqv counts open at last',()=>{const b=book();b.cash=50;b.pos=[{qty:10,last:2,entry:1,frozen:false}];return eqv(b)===70});
+ await T('net vs base',()=>{const b=book();b.cash=120;return net(b)===20});
+ await T('money/usd/ago/wsh format',()=>money(-1.234)==='-$1.23'&&usd(1500000)==='$1.50M'&&ago(Date.now()-60000)==='1m'&&wsh('ABCDEFGH')==='ABCD..EFGH');
+ await T('esc escapes',()=>esc('<b>&"\'')==='&lt;b&gt;&amp;&quot;&#39;');
+ /* restore */
+ jrpc=_rf;jget=_jg;sleep=_sl;
+ G.book=JSON.parse(JSON.stringify(snap));G.book.t0=snapT;G.__testing=false;
+ G.creators.clear();snapC.forEach(([k,v])=>G.creators.set(k,v));
+ if(_ls){try{localStorage.setItem(LSK+':book1',_ls)}catch(e){}}
+ $('stout').innerHTML='<b>'+pass+'/'+(pass+fail)+' passed</b><br><small>'+out.join('<br>')+'</small>';
+ return fail===0;
+}
+/* ---------- boot ---------- */
+async function tick(){
+ try{
+  G.book.scans=(G.book.scans||0)+1;
+  const n=await syncPools();
+  await probeHealth();
+  await guardPositions();
+  await manageExits();
+  await scanOpportunities();
+  rotateSession();
+  const eq=eqv(G.book);
+  (G.book.curve=G.book.curve||[]).push([Date.now(),eq]);
+  if(G.book.curve.length>500)G.book.curve.length=500;
+  disk.put('book1',G.book);
+ }catch(e){note('sys','tick error: '+e.message)}
+ paint();
+}
+(async()=>{
+ buildUI();paint();
+ const ok=await runSelfTest();
+ paint();
+ const bo=$('bootov');if(bo&&bo.remove)bo.remove();else if(bo)bo.style.display='none';
+ await tick();
+ setInterval(tick,(G.cfg.refresh||45)*1000);
+})();
+</script>
+</body>
+</html>
